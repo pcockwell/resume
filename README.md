@@ -83,16 +83,23 @@ Senior DevOps Engineer with a Bachelor of Software Engineering from the Universi
 
 ## Certifications
 
-| Certification | Issuer | Date |
-| --- | --- | --- |
-| Datadog Certified: Fundamentals | Datadog | 2026-04 |
-| Datadog Certified: APM & Distributed Tracing | Datadog | 2026-02 |
-| [OpenTelemetry Certified Associate (OTCA)](LinuxFoundationOpenTelemetryCertifiedAssociateCertificate.pdf) | CNCF | 2025-03 |
-| [Certified Kubernetes Application Developer (CKAD)](CNCFCertifiedKubernetesApplicationDeveloperCertificate.pdf) | CNCF | 2024-06 |
-| [Certified Kubernetes Administrator (CKA)](CNCFCertifiedKubernetesAdministratorCertificate.pdf) | CNCF | 2024-04 |
-| Terraform Associate | HashiCorp | 2024-04 |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"><img src="https://images.credly.com/size/220x220/images/77d92dec-5c60-447b-8326-c592812f2483/blob" width="64" alt="Datadog Certified: Fundamentals badge"></a><br><b>Datadog Certified: Fundamentals</b><br><sub>Apr 2026</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"><img src="https://images.credly.com/size/220x220/images/1435c0bc-5a70-4618-a65f-b5da82d29fd2/blob" width="64" alt="Datadog Certified: APM &amp; Distributed Tracing badge"></a><br><b>Datadog Certified: APM &amp; Distributed Tracing</b><br><sub>Feb 2026</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"><img src="https://images.credly.com/size/220x220/images/3d3f7131-83a4-4427-8a68-150ca90bcc23/blob" width="64" alt="CNCF OpenTelemetry Certified Associate badge"></a><br><b>CNCF OpenTelemetry Certified Associate</b><br><sub>Mar 2025</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"><img src="https://images.credly.com/size/220x220/images/0dc62494-dc94-469a-83af-e35309f27356/blob" width="64" alt="HashiCorp Certified: Terraform Associate badge"></a><br><b>HashiCorp Certified: Terraform Associate</b><br><sub>Apr 2024</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"><img src="https://images.credly.com/size/220x220/images/8b8ed108-e77d-4396-ac59-2504583b9d54/cka_from_cncfsite__281_29.png" width="64" alt="CNCF Certified Kubernetes Administrator badge"></a><br><b>CNCF Certified Kubernetes Administrator (CKA)</b><br><sub>Apr 2024</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"><img src="https://images.credly.com/size/220x220/images/cc8adc83-1dc6-4d57-8e20-22171247e052/blob" width="64" alt="CNCF Certified Kubernetes App Developer badge"></a><br><b>CNCF Certified Kubernetes App Developer (CKAD)</b><br><sub>Jun 2024</sub></td>
+  </tr>
+</table>
 
 ## Education
 
-### University of Waterloo
-Bachelor of Software Engineering (BSE) · `2009 … 2015`
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="assets/uwaterloo-crest.png" height="64" alt="University of Waterloo crest"><br><b>University of Waterloo</b><br>Bachelor of Software Engineering (BSE)<br><sub>2009 – 2015</sub></td>
+  </tr>
+</table>
