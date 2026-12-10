@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell, departures</title>
+<meta name="claude:search" content="An interactive resume styled as an airport terminal. A mechanical split-flap departures board clacks each job into place as a flight; clicking a row prints a boarding pass whose stub you can drag to tear off. Skills ride a baggage-claim carousel as luggage tags, and the page prints as a clean e-ticket itinerary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, well-run terminal at night: precise, mechanical, a little playful.
+   IDEA: the career is a departures board; each job is a flight you can board.
+   PICTURE: a split-flap Solari board that flips letters into place, then a printed boarding pass with a tearable stub.
+   COLOUR and TYPE: board black, flap charcoal, signage yellow #ffcc00, status green; Barlow Condensed on the flaps, Archivo + Plex Mono on paper.
+   LAYOUT: board first and full width; baggage-claim carousel band in signage yellow; information desk footer; print = e-ticket itinerary. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e1,#0b0b0c);--ink:light-dark(#151515,#ecebe7);--soft:light-dark(#5b5953,#a3a19b);
+  --sign:#ffcc00;--board:#101011;--flap:#232325;--flap2:#1b1b1d;--chr:#f3f1ea;--go:#3ddc84;--warn:#ffb000;--paper:#fbfaf6;--pink:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sign);outline-offset:3px}
+.band{padding:clamp(24px,4vw,56px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* ── Terminal hall ── */
+.hall{background:radial-gradient(120% 80% at 50% 0,#2a2a2e 0,#0b0b0c 70%);color:#eee;padding-bottom:clamp(28px,4vw,56px)}
+.sig{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.pict{width:52px;height:52px;background:var(--sign);border-radius:6px;display:grid;place-items:center;flex:none}
+.sig h1{font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0;color:var(--sign);letter-spacing:.01em}
+.sig h1 i{font-style:normal;color:#8d8b85;font-weight:500}
+.sig .grow{flex:1}
+.sound,.tabs button,.tool{background:#1d1d20;border:1px solid #333;border-radius:8px;min-height:44px;padding:0 14px;color:#ddd}
+.sound[aria-pressed=true]{border-color:var(--sign);color:var(--sign)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{font:600 18px "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.tabs button[aria-selected=true]{background:var(--sign);color:#111;border-color:var(--sign)}
+
+/* ── The board ── */
+.board{--cw:22px;--ch:calc(var(--cw)*1.5);background:linear-gradient(#18181a,#0e0e0f);border-radius:14px;padding:clamp(10px,1.6vw,20px);
+  box-shadow:0 0 0 2px #2b2b2e,0 30px 60px -20px #000,inset 0 1px 0 #3a3a3e}
+.hdr,.row{display:flex;gap:calc(var(--cw)*.6);align-items:center}
+.hdr{padding:0 6px 8px;font:600 clamp(12px,1.3vw,15px) "Barlow Condensed",sans-serif;color:var(--sign);letter-spacing:.06em}
+.hdr span{flex:none}
+.nrow{display:flex}
+.row{width:100%;background:none;border:0;padding:4px 6px;border-radius:6px;text-align:left}
+.row:hover,.row:focus-visible{background:#ffffff10}
+.row+.row{border-top:1px solid #ffffff0d}
+.grp{display:flex;gap:2px;flex:none}
+.c{position:relative;width:var(--cw);height:var(--ch);border-radius:3px;perspective:calc(var(--ch)*4);
+  font:600 calc(var(--ch)*.78)/var(--ch) "Barlow Condensed",sans-serif;color:var(--chr);text-align:center;text-transform:uppercase}
+.c>span{position:absolute;left:0;right:0;height:50%;overflow:hidden;backface-visibility:hidden}
+.c>span>b{display:block;height:var(--ch);font-weight:inherit}
+.c .t,.c .ft{top:0;background:linear-gradient(#2b2b2e,var(--flap));border-radius:3px 3px 0 0}
+.c .b,.c .fb{top:50%;background:linear-gradient(var(--flap2),#19191b);border-radius:0 0 3px 3px}
+.c .b>b,.c .fb>b{margin-top:calc(var(--ch)/-2)}
+.c .ft{transform-origin:50% 100%;z-index:2;visibility:hidden}
+.c .fb{transform-origin:50% 0;z-index:2;visibility:hidden}
+.c::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:#000;z-index:3}
+.g-st .c{color:#cfcdc6}.s-go .c{color:var(--go)}.s-warn .c{color:var(--warn)}.s-yel .c{color:var(--sign)}
+.s-go.blink .c{animation:bl 1.2s steps(1) infinite}
+@keyframes bl{50%{opacity:.35}}
+.hint{color:#8d8b85;font-size:14px;margin:12px 4px 0;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.namebar{display:flex;gap:clamp(10px,2vw,28px);align-items:flex-end;flex-wrap:wrap;margin:0 0 18px}
+.namebar .board{--cw:clamp(16px,3.2vw,34px)}
+.who p{margin:0;color:#bdbbb4;max-width:56ch}
+.who b{color:#fff}
+
+/* ── Boarding pass dialog ── */
+dialog{border:0;padding:0;background:none;max-width:min(860px,96vw);width:100%;overflow:visible}
+dialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
+.slot{height:18px;margin:0 6%;background:#111;border-radius:9px;box-shadow:inset 0 4px 8px #000,0 1px 0 #444;position:relative;z-index:2}
+.feed{overflow:hidden;margin:-9px 7% 0;padding:9px 0 40px}
+.pass{display:flex;color:#151515;border-radius:0 0 14px 14px;filter:drop-shadow(0 18px 28px #0008);
+  transform:translateY(-102%);font-size:15px;position:relative}
+.pass.printing{animation:feed 1.5s steps(14) forwards}
+.pass.done{transform:none}
+@keyframes feed{to{transform:none}}
+.main{flex:1;padding:0 0 18px;background:var(--paper);border-radius:0 0 0 14px;transition:border-radius .4s}
+.pass:has(.torn) .main{border-radius:0 0 14px 14px;-webkit-mask:linear-gradient(#000,#000) 0 0/calc(100% - 6px) 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 2.5px,#000 3px) 100% 0/6px 8px repeat-y;mask:linear-gradient(#000,#000) 0 0/calc(100% - 6px) 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 2.5px,#000 3px) 100% 0/6px 8px repeat-y}
+.band2{background:var(--ac,#1b6ca8);color:#fff;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.band2 strong{font:800 20px/1 Archivo;font-stretch:115%}
+.band2 small{font:600 12px "IBM Plex Mono",monospace;opacity:.85}
+.route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 22px 6px;gap:10px}
+.iata{font:800 clamp(38px,7vw,60px)/1 Archivo;font-stretch:120%}
+.route .to{text-align:right}
+.route small{display:block;font-size:13px;color:#5b5953}
+.plane{width:clamp(48px,9vw,90px);height:24px}
+.fields{display:grid;grid-template-columns:1fr 1.5fr .6fr 1fr;gap:10px 16px;padding:8px 22px}
+.f small{display:block;font:600 11px "IBM Plex Mono",monospace;color:#77746c;letter-spacing:.04em}
+.f span{font:700 16px/1.25 Archivo;display:block}.f.wide{grid-column:1/-1}
+.notes{margin:8px 22px 10px;padding:10px 0 0;border-top:1px dashed #c9c5ba;font-size:14.5px;color:#2d2c29}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:2px 0}
+.bc{margin:4px 22px 0;height:46px;display:block;width:calc(100% - 44px)}
+.stub{width:clamp(150px,26%,220px);flex:none;border-left:2px dashed #c9c5ba;position:relative;padding:0 0 14px;touch-action:none;cursor:grab;
+  background:var(--paper);border-radius:0 0 14px 0}
+.stub::before,.stub::after{content:"";position:absolute;left:-12px;width:22px;height:22px;border-radius:50%;background:#0d0d0e}
+.stub::before{top:-11px}.stub::after{bottom:-11px}
+.stub .band2{border-radius:0}
+.stub .f{padding:8px 16px 0}
+.stub .iata{font-size:28px;padding:10px 16px 0}
+.stub .bc{margin:10px 16px 0;width:calc(100% - 32px);height:36px}
+.grip{position:absolute;right:8px;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;font:600 11px "IBM Plex Mono",monospace;color:#9c988e}
+.stub.torn{pointer-events:none;transition:transform 1s cubic-bezier(.4,0,.9,.6),opacity 1s;transform:translate(60px,420px) rotate(24deg);opacity:0}
+.dlgbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:-22px}
+.tool{background:#1d1d20;color:#eee}
+.wallet{color:#bdbbb4;text-align:center;font-size:14px;margin:8px 0 0}
+
+/* ── Baggage claim ── */
+.claim{background:var(--sign);color:#111}
+.claim h2,.desk h2{font:700 clamp(32px,4.4vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.claim p{margin:0 0 18px;max-width:62ch}
+.belt{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px 6px 34px;
+  background:repeating-linear-gradient(90deg,#2a2a2c 0 46px,#202022 46px 48px);border-radius:12px;box-shadow:inset 0 10px 20px #0009;scrollbar-width:thin}
+.bag{flex:none;scroll-snap-align:start;width:200px;background:var(--bc);border-radius:16px 16px 12px 12px;padding:18px 14px 14px;position:relative;color:#111;
+  box-shadow:inset 0 -6px 0 #0002,0 8px 0 #0006}
+.bag::before{content:"";position:absolute;top:-14px;left:50%;width:70px;height:20px;margin-left:-35px;border:6px solid #111;border-bottom:0;border-radius:12px 12px 0 0}
+.bag h3{margin:0 0 10px;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border-radius:4px 10px 10px 4px;padding:3px 10px 3px 6px;margin:0 4px 6px 0;
+  font:600 13px "IBM Plex Mono",monospace;position:relative;transform:rotate(var(--r,0deg));box-shadow:0 2px 0 #0003}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bc);box-shadow:inset 0 0 0 1.5px #0005}
+.beltnav{display:flex;gap:8px;margin-top:12px}
+.beltnav button{min-height:44px;min-width:44px;border:2px solid #111;background:none;border-radius:8px;font-weight:700}
+
+/* ── Information desk ── */
+.desk{background:var(--bg)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
+.card{border-top:4px solid var(--ink);padding-top:12px}
+.card h3{margin:0 0 6px;font:700 22px "Barlow Condensed",sans-serif}
+.card p{margin:0 0 6px;color:var(--soft)}
+.card a{color:inherit}
+.sample{font-size:13px;color:var(--soft);margin-top:24px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+
+/* ── Itinerary (the PDF) ── */
+.itin{display:none;background:#fff;color:#111;font:10.5pt/1.4 Archivo,sans-serif;max-width:8.5in;margin:0 auto;padding:.55in}
+.itin header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:8px}
+.itin h1{font:800 26pt/1 Archivo;font-stretch:115%;margin:0}
+.itin .k{font:600 8pt "IBM Plex Mono",monospace;color:#666;letter-spacing:.04em}
+.itin h2{font:700 13pt "Barlow Condensed",sans-serif;margin:14px 0 6px;padding:3px 8px;background:#111;color:#ffcc00;display:inline-block}
+.seg{display:grid;grid-template-columns:1.3in 1fr;gap:4px 14px;padding:7px 0;border-bottom:1px solid #ddd;break-inside:avoid}
+.seg .when{font:600 8.5pt "IBM Plex Mono",monospace;color:#444}
+.seg .when b{display:block;font:800 15pt Archivo;color:#111}
+.seg h3{margin:0;font-size:11pt}.seg h3 span{font-weight:400;color:#555}
+.seg ul{margin:2px 0 0;padding-left:14px}
+.bags{columns:2;column-gap:24px}.bags p{margin:0 0 3px;break-inside:avoid}
+.itin .bar{height:30px;margin-top:12px}
+body.preview .hall,body.preview .claim,body.preview .desk{display:none}
+body.preview .itin{display:block;box-shadow:0 10px 40px #0003;margin:24px auto}
+.pvbar{display:none;position:sticky;top:0;z-index:5;background:#111;color:#fff;padding:8px 14px;gap:10px;align-items:center;justify-content:center}
+body.preview .pvbar{display:flex}
+
+@media(max-width:600px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.pass{flex-direction:column}
+  .stub{width:auto;border-left:0;border-top:2px dashed #c9c5ba;border-radius:0 0 14px 14px}.stub::before,.stub::after{display:none}
+  .stub.torn{transform:translate(0,300px) rotate(8deg)}.grip{writing-mode:horizontal-tb;top:auto;bottom:6px;right:12px;transform:none}}
+@media(prefers-reduced-motion:reduce){.pass.printing{animation:none;transform:none}.s-go.blink .c{animation:none}.stub.torn{transition:none}}
+
+@page{size:letter;margin:.45in .5in}
+@media print{
+  body{background:#fff}
+  .hall,.claim,.desk,dialog,.toast,.pvbar{display:none!important}
+  .itin{display:block!important;box-shadow:none!important;margin:0!important;padding:0!important;max-width:none}
+  body.pass-only .itin{display:none!important}
+  body.pass-only dialog{display:block!important;position:static;max-width:none}
+  body.pass-only .slot,body.pass-only .dlgbar,body.pass-only .wallet{display:none}
+  body.pass-only .feed{margin:.6in;overflow:visible}
+  body.pass-only .pass{transform:none!important;filter:none;border:1px solid #999;animation:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="pvbar">Print preview: this is exactly what Save as PDF produces. <button class="tool" id="pvclose">Back to the terminal</button></div>
+
+<section class="hall band" aria-label="Departures board">
+ <div class="wrap">
+  <div class="sig">
+   <div class="pict" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24"><path fill="#111" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+   <h1>Departures <i>· Départs</i></h1>
+   <span class="grow"></span>
+   <button class="sound" id="sound" aria-pressed="false">Flap sound: off</button>
+  </div>
+  <div class="namebar">
+   <div class="board" id="nameboard" aria-label="Patrick Cockwell, Senior DevOps and Platform Engineer"></div>
+   <div class="who"><p><b>Senior DevOps &amp; Platform Engineer</b>, Los Angeles. Cloud infrastructure on AWS and GCP, Kubernetes, Terraform and observability, with a Software Engineering degree from Waterloo. Pick any flight to print its boarding pass.</p></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Board">
+   <button role="tab" data-v="dep" aria-selected="true">Departures · Jobs</button>
+   <button role="tab" data-v="arr" aria-selected="false">Arrivals · Certifications</button>
+   <button role="tab" data-v="con" aria-selected="false">Connections · Projects</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="hint"><span>Local time at LAX <b id="clock" style="color:#fff">--:--</b></span><span>Select a row for its boarding pass</span><button class="tool" id="pvopen">Preview the PDF itinerary</button></div>
+ </div>
+</section>
+
+<section class="claim band" aria-label="Skills">
+ <div class="wrap">
+  <h2>Baggage claim, carousel 8</h2>
+  <p>Everything checked through to the next destination. The belt runs on its own; hover or touch it to stop and read the tags.</p>
+  <div class="belt" id="belt" tabindex="0" aria-label="Skills by category"></div>
+  <div class="beltnav"><button id="bprev" aria-label="Previous bag">←</button><button id="bnext" aria-label="Next bag">→</button></div>
+ </div>
+</section>
+
+<section class="desk band" aria-label="Contact">
+ <div class="wrap">
+  <h2>Information desk</h2>
+  <div class="cols">
+   <div class="card"><h3>Page the passenger</h3><p>pcockwell@gmail.com</p><p>+1 805 588 3391</p><p>Los Angeles, California (LAX)</p></div>
+   <div class="card"><h3>Home airport</h3><p>University of Waterloo, Bachelor of Software Engineering, 2009 to 2015.</p></div>
+   <div class="card"><h3>Languages on board</h3><p>English (native), French (fluent), German (basic).</p></div>
+  </div>
+  <p class="sample">Design prototype. Flight numbers, gates, seats and barcodes are decorative; roles, dates and achievements come from the current resume.</p>
+ </div>
+</section>
+
+<article class="itin" id="itin" aria-label="Printable itinerary"></article>
+
+<dialog id="dlg" aria-label="Boarding pass">
+ <div class="slot"></div>
+ <div class="feed"><div class="pass" id="pass"></div></div>
+ <div class="dlgbar"><button class="tool" id="printpass">Print this pass</button><button class="tool" id="close">Close</button></div>
+ <p class="wallet" id="wallet"></p>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOME={code:'LAX',name:'Los Angeles'};
+
+const JOBS=[
+ {t:'NOW',f:'PC 2026',d:'YOUR COMPANY',v:'SENIOR DEVOPS',s:'NOW BOARDING',cls:'s-go blink',code:'YOU',name:'Your company',role:'Senior DevOps / Platform / Observability',from:'NBS',dates:'Next',ac:'#0d7a43',
+  notes:['Ready to board: platform engineering, observability and Kubernetes roles','Page the passenger at pcockwell@gmail.com or +1 805 588 3391','Remote or Los Angeles']},
+ {t:'DEC25',f:'NB 1225',d:'NOBS TECH',v:'SR OBSERVABILITY',s:'LANDED',code:'NBS',name:'NoBS Tech',role:'Senior Observability Engineer',from:'RMT',dates:'Dec 2025 – Apr 2026',ac:'#632ca6',
+  notes:['Enhanced Datadog data collection, visibility and alerting across concurrent client engagements','Identified and implemented Datadog cost-optimization strategies','Introduced AI-assisted development tooling and custom internal workflows']},
+ {t:'JUL24',f:'RM 0724',d:'REMATTER',v:'SENIOR DEVOPS',s:'LANDED',code:'RMT',name:'ReMatter Inc.',role:'Senior DevOps Engineer',from:'ABM',dates:'Jul 2024 – Aug 2025',ac:'#1f7a6d',
+  notes:['Deployed ArgoCD for GitOps-based application management','Architected the observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet','Led a company-wide infrastructure assessment across all DevOps domains']},
+ {t:'AUG21',f:'AB 0821',d:'ACTIVISION BLIZZARD',v:'SENIOR DEVOPS',s:'LANDED',code:'ABM',name:'Activision Blizzard Media',role:'Senior DevOps Engineer',from:'FFC',dates:'Aug 2021 – Jul 2024',ac:'#0e3d8c',
+  notes:['Built and maintained CI/CD pipelines and infrastructure at scale','Standardized infrastructure management with Terraform and Terragrunt','Ran distributed compute on Kubernetes with Kustomize, Helm and ArgoCD']},
+ {t:'JUN20',f:'FF 0620',d:'FREEFALL CONSULTING',v:'OWNER',s:'LANDED',code:'FFC',name:'Freefall Consulting Inc.',role:'Owner / Contractor / Developer',from:'FLY',dates:'Jun 2020 – Jul 2021',ac:'#b4451f',
+  notes:['Contributed to the edX open-source platform used by MIT, Harvard and others','Provisioned and codified client architectures as Terraform modules']},
+ {t:'MAY18',f:'FL 0518',d:'FLYR',v:'DATA / DEVOPS',s:'LANDED',code:'FLY',name:'Flyr Inc.',role:'Data / DevOps Engineer',from:'UWT',dates:'May 2018 – Mar 2020',ac:'#d12f5a',
+  notes:['Led development of the Flyr ETL data platform for high-throughput ingestion','Redesigned GCP architecture in Terraform for on-demand client environments']},
+ {t:'SEP09',f:'UW 0909',d:'U OF WATERLOO',v:'BSE',s:'GRADUATED',cls:'s-yel',code:'UWT',name:'University of Waterloo',role:'Bachelor of Software Engineering',from:'YKF',dates:'2009 – 2015',ac:'#c69a00',
+  notes:['Bachelor of Software Engineering (BSE)','Co-op program: rotating work terms alongside study']}
+];
+const CERTS=[
+ {t:'APR26',f:'DD 0426',d:'DATADOG FUNDAMENTALS',v:'DATADOG',name:'Datadog Certified: Fundamentals',code:'DDG'},
+ {t:'FEB26',f:'DD 0226',d:'DATADOG APM TRACING',v:'DATADOG',name:'Datadog Certified: APM & Distributed Tracing',code:'DDG'},
+ {t:'MAR25',f:'CN 0325',d:'OPENTELEMETRY OTCA',v:'CNCF',name:'CNCF OpenTelemetry Certified Associate',code:'CNF'},
+ {t:'JUN24',f:'CN 0624',d:'KUBERNETES CKAD',v:'CNCF',name:'CNCF Certified Kubernetes App Developer',code:'CNF'},
+ {t:'APR24',f:'CN 0424',d:'KUBERNETES CKA',v:'CNCF',name:'CNCF Certified Kubernetes Administrator',code:'CNF'},
+ {t:'APR24',f:'HC 0424',d:'TERRAFORM ASSOCIATE',v:'HASHICORP',name:'HashiCorp Certified: Terraform Associate',code:'HCP'}
+].map(c=>({...c,s:'ARRIVED',cls:'s-yel',from:c.code,role:'Issued by '+c.v.charAt(0)+c.v.slice(1).toLowerCase(),dates:c.t.slice(0,3)+' 20'+c.t.slice(3),ac:'#222',
+  notes:[c.name,'Credential verified on Credly']}));
+const PROJ=[
+ {t:'JAN26',f:'CC 0126',d:'CLAUDE CODE PLUGINS',v:'AI ENABLEMENT',name:'Claude Code Plugin Marketplace & Skills',dates:'Jan 2026 – Apr 2026',
+  notes:['Private GitHub repo as an internal Claude Code plugin marketplace','Built AI-enabled Claude Code and Claude Desktop skills and workflows','Taught engineers and non-technical teams to use AI tooling']},
+ {t:'JAN25',f:'OB 0125',d:'FULL STACK MONITORING',v:'TELEMETRY',name:'Full-Stack Monitoring Infrastructure',dates:'Jan 2025 – Aug 2025',
+  notes:['Prometheus, AlertManager, Grafana, Loki, Mimir and Tempo','On-call rotation and alerting from scratch on AllQuiet','Observability enablement sessions for engineers and stakeholders']},
+ {t:'NOV24',f:'GO 1124',d:'GITOPS WITH ARGOCD',v:'DELIVERY',name:'Continuous Delivery via GitOps & ArgoCD',dates:'Nov 2024 – Aug 2025',
+  notes:['ArgoCD continuous delivery across all environments','Refactored and standardized Kubernetes manifests, removing drift']}
+].map(p=>({...p,s:'CONNECTING',cls:'s-warn',code:'PRJ',from:'LAX',role:p.v.charAt(0)+p.v.slice(1).toLowerCase(),ac:'#7a5a00'}));
+const VIEWS={dep:JOBS,arr:CERTS,con:PROJ};
+const LABELS={dep:['Time','Flight','Destination','Gate','Remarks'],arr:['Time','Flight','Origin','Issuer','Remarks'],con:['Time','Flight','Connection','Via','Remarks']};
+const SKILLS=[
+ ['Cloud · AWS','#ff9a3c',['EKS','EC2','RDS','S3','Lambda','Route53','IAM']],
+ ['Cloud · GCP','#7fb2ff',['GKE','BigQuery','Cloud Storage','IAM']],
+ ['IaC & GitOps','#b9e769',['Terraform','Terragrunt','Atlantis','Ansible']],
+ ['Kubernetes','#9fd3ff',['ArgoCD','Helm','Kustomize']],
+ ['Observability','#ff8fb1',['Datadog','OpenTelemetry','Prometheus','Grafana','Loki','Mimir','Tempo','Pyroscope','PagerDuty','OnCall','AllQuiet']],
+ ['Languages','#ffd98a',['Python','SQL','JavaScript','HCL','YAML','Bash']],
+ ['AI tools','#c9a7ff',['Claude Code','Cursor','Notion AI']]
+];
+
+/* ── split-flap engine ── */
+const CH=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:./-&'";
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sound=false,actx=null,lastTick=0;
+function tick(){if(!sound||!actx)return;const n=actx.currentTime;if(n-lastTick<.012)return;lastTick=n;
+ const b=actx.createBuffer(1,600,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<600;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/600,6);
+ const s=actx.createBufferSource(),g=actx.createGain(),f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=2400+Math.random()*1200;g.gain.value=.25;
+ s.buffer=b;s.connect(f).connect(g).connect(actx.destination);s.start();}
+function cell(){const c=document.createElement('span');c.className='c';c.setAttribute('aria-hidden','true');
+ c.innerHTML='<span class="t"><b> </b></span><span class="b"><b> </b></span><span class="ft"><b></b></span><span class="fb"><b></b></span>';c._v=' ';return c}
+function setc(c,ch){for(const s of c.children)s.firstChild.textContent=ch;c._v=ch}
+function flipTo(c,target,delay){
+ target=CH.includes(target)?target:' ';clearTimeout(c._tm);
+ if(reduce){setc(c,target);return}
+ let i=CH.indexOf(c._v);const ti=CH.indexOf(target);const dist=(ti-i+CH.length)%CH.length;
+ if(dist>12)i=(ti-8-Math.floor(Math.random()*5)+CH.length)%CH.length;
+ const [t,b,ft,fb]=c.children,D=64;
+ const step=()=>{if(c._v===target)return;const old=c._v,nx=CH[(CH.indexOf(old)+1)%CH.length];
+  t.firstChild.textContent=nx;b.firstChild.textContent=old;ft.firstChild.textContent=old;fb.firstChild.textContent=nx;
+  ft.style.visibility='visible';ft.animate([{transform:'rotateX(0)'},{transform:'rotateX(-90deg)',filter:'brightness(.6)'}],{duration:D/2,easing:'ease-in'})
+   .onfinish=()=>{ft.style.visibility='hidden';fb.style.visibility='visible';
+    fb.animate([{transform:'rotateX(90deg)',filter:'brightness(1.6)'},{transform:'rotateX(0)'}],{duration:D/2,easing:'ease-out'}).onfinish=()=>{b.firstChild.textContent=nx;fb.style.visibility='hidden'}};
+  c._v=nx;tick();c._tm=setTimeout(step,D+6)};
+ if(i!==CH.indexOf(c._v))setc(c,CH[i]);
+ c._tm=setTimeout(step,delay);}
+function group(n,cls){const g=document.createElement('span');g.className='grp '+(cls||'');for(let i=0;i<n;i++)g.append(cell());return g}
+function write(g,text){const s=String(text).toUpperCase().padEnd(g.children.length).slice(0,g.children.length);
+ [...g.children].forEach((c,i)=>flipTo(c,s[i],60+i*28+Math.random()*120))}
+
+/* name board */
+const nb=$('#nameboard');const nrow=document.createElement('div');nrow.className='nrow';nrow.style.padding='0';
+const ng=group(16);nrow.append(ng);nb.append(nrow);
+
+/* main board: columns adapt to width */
+const board=$('#board');let view='dep',cols=null;
+function layout(){const cs=getComputedStyle(board);const w=board.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-14;const narrow=w<640;
+ const c=narrow?[0,0,13,0,9]:[5,7,20,16,12];const chars=c.reduce((a,b)=>a+b,0),grpN=c.filter(Boolean).length;
+ const cw=Math.min(28,Math.floor((w-(chars-grpN)*2)/(chars+.6*(grpN-1))));board.style.setProperty('--cw',cw+'px');board._narrow=narrow;return c}
+function render(animate=true){
+ const c=layout();const same=cols&&cols.join()===c.join();cols=c;const rows=VIEWS[view];
+ if(!same||!board._rows||board._view!==view&&board._rows.length!==rows.length){
+  board.innerHTML='';const h=document.createElement('div');h.className='hdr';
+  LABELS[view].forEach((l,i)=>{if(!c[i])return;const s=document.createElement('span');s.textContent=l;
+   s.style.width=`calc(var(--cw)*${c[i]} + ${2*(c[i]-1)}px)`;h.append(s)});board.append(h);
+  board._rows=rows.map((r,ri)=>{const b=document.createElement('button');b.className='row';b.dataset.i=ri;
+   const gs=c.map((n,i)=>n?group(n,i===4?'g-st':''):null);gs.forEach(g=>g&&b.append(g));board.append(b);return {b,gs}});
+ } else {[...board.querySelectorAll('.hdr span')].forEach((s,i)=>s.textContent=LABELS[view].filter((_,k)=>c[k])[i])}
+ board._view=view;
+ rows.forEach((r,ri)=>{const {b,gs}=board._rows[ri];b.setAttribute('aria-label',`${r.dates}, ${r.name||r.d}, ${r.role||r.v}, ${r.s}. Open boarding pass`);
+  const vals=[r.t,r.f,r.d,r.v,board._narrow?r.s.replace('NOW ',''):r.s];gs.forEach((g,i)=>{if(!g)return;if(i===4)g.className='grp g-st '+(r.cls||'');
+   setTimeout(()=>write(g,vals[i]),animate?ri*90:0)})});
+}
+function switchView(v){view=v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+ const n=VIEWS[v].length;if(board._rows&&board._rows.length!==n)board._rows=null;render()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+board.onclick=e=>{const r=e.target.closest('.row');if(r)openPass(VIEWS[view][r.dataset.i])};
+let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{const c=layout();if(cols&&c.join()!==cols.join()){board._rows=null;render(false)}},150)});ro.observe(board);
+
+/* clock + name intro */
+function clock(){const s=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());$('#clock').textContent=s}
+clock();setInterval(clock,15000);
+setTimeout(()=>write(ng,'PATRICK COCKWELL'),200);
+setTimeout(()=>render(),500);
+
+/* sound */
+$('#sound').onclick=e=>{sound=!sound;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){sound=false}
+ e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent='Flap sound: '+(sound?'on':'off');if(sound)render()};
+
+/* barcode */
+function barcode(seed,w=600,h=46){let x=0,s=0,out='';for(const ch of seed)s=(s*31+ch.charCodeAt(0))>>>0;
+ const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
+ while(x<w){const bw=1+Math.floor(rnd()*4);if(rnd()>.42)out+=`<rect x="${x}" width="${bw}" height="${h}"/>`;x+=bw+1}
+ return `<svg class="bc" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${out}</svg>`}
+const PLANE='<svg class="plane" viewBox="0 0 90 24" aria-hidden="true"><path d="M2 12h70" stroke="#999" stroke-dasharray="3 4"/><path fill="#151515" d="M88 12c0-1.2-1-2-2.2-2H79l-7-8h-3l3.5 8H66l-2.5-3h-2l1.5 5-1.5 5h2l2.5-3h6.5L69 22h3l7-8h6.8c1.2 0 2.2-.8 2.2-2z"/></svg>';
+
+/* boarding pass */
+const dlg=$('#dlg'),pass=$('#pass');let torn=0;
+function openPass(r){
+ const seat=String(2+(r.f.charCodeAt(4)%28))+'ABCDEF'[r.f.charCodeAt(5)%6];
+ pass.style.setProperty('--ac',r.ac||'#1b6ca8');
+ pass.innerHTML=`<div class="main">
+  <div class="band2"><strong>${esc((r.name||r.d))}</strong><small>BOARDING PASS · ${esc(r.f)}</small></div>
+  <div class="route"><div><div class="iata">${esc(r.from)}</div><small>Previous stop</small></div>${PLANE}<div class="to"><div class="iata">${esc(r.code)}</div><small>${esc(r.name||r.d)}</small></div></div>
+  <div class="fields">
+   <div class="f"><small>PASSENGER</small><span>COCKWELL/P</span></div>
+   <div class="f"><small>DATES</small><span>${esc(r.dates)}</span></div>
+   <div class="f"><small>SEAT</small><span>${seat}</span></div>
+   <div class="f"><small>STATUS</small><span>${esc(r.s)}</span></div>
+   <div class="f wide"><small>GATE · ROLE</small><span>${esc(r.role)}</span></div>
+  </div>
+  <div class="notes"><ul>${r.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>
+  ${barcode(r.f+r.d)}
+ </div>
+ <div class="stub" id="stub" tabindex="0" role="button" aria-label="Tear off stub (drag, or press Enter)">
+  <div class="band2"><small>${esc(r.f)}</small><small>${seat}</small></div>
+  <div class="iata">${esc(r.from)} → ${esc(r.code)}</div>
+  <div class="f"><small>PASSENGER</small><span>COCKWELL/P</span></div>
+  <div class="f"><small>DATES</small><span>${esc(r.dates)}</span></div>
+  ${barcode(r.d+r.f,300,36)}
+  <span class="grip">← drag to tear →</span>
+ </div>`;
+ pass.className='pass';void pass.offsetWidth;pass.className='pass printing';
+ pass.onanimationend=()=>pass.className='pass done';
+ if(!dlg.open)dlg.showModal();wireStub();}
+function wireStub(){const st=$('#stub');let x0=null,dx=0;
+ const tear=()=>{st.classList.add('torn');torn++;$('#wallet').textContent=`${torn} stub${torn>1?'s':''} in your pocket. Safe travels.`;tick()};
+ st.onpointerdown=e=>{x0=e.clientX;dx=0;st.setPointerCapture(e.pointerId);st.style.cursor='grabbing'};
+ st.onpointermove=e=>{if(x0===null)return;dx=Math.max(0,e.clientX-x0);st.style.transform=`translateX(${dx}px) rotate(${dx/14}deg)`};
+ st.onpointerup=()=>{x0=null;st.style.cursor='';if(dx>70){st.style.transform='';tear()}else st.style.transform=''};
+ st.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tear()}};}
+$('#close').onclick=()=>dlg.close();
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
+function doPrint(cls){document.body.classList.add(cls);try{window.print()}catch(_){toast('Printing is blocked here. Use your browser\'s print, or open the GitHub Pages version.')}
+ setTimeout(()=>document.body.classList.remove(cls),500)}
+$('#printpass').onclick=()=>doPrint('pass-only');
+
+/* baggage carousel */
+const belt=$('#belt');
+belt.innerHTML=SKILLS.map(([n,c,t])=>`<div class="bag" style="--bc:${c}"><h3>${esc(n)}</h3>${t.map((x,i)=>`<span class="tag" style="--r:${(i%3-1)*2}deg">${esc(x)}</span>`).join('')}</div>`).join('');
+let hold=false,acc=0;['pointerenter','focusin','touchstart'].forEach(e=>belt.addEventListener(e,()=>hold=true,{passive:true}));
+['pointerleave','focusout'].forEach(e=>belt.addEventListener(e,()=>hold=false));
+belt.style.scrollSnapType='none';
+function run(){if(!hold&&!reduce&&!document.hidden){acc+=.5;if(acc>=1){belt.scrollLeft+=Math.floor(acc);acc%=1}
+ if(belt.scrollLeft+belt.clientWidth>=belt.scrollWidth-2)belt.scrollLeft=0}requestAnimationFrame(run)}
+run();
+const bagStep=d=>{hold=true;const w=belt.firstElementChild.offsetWidth+18;belt.scrollBy({left:d*w,behavior:'smooth'})};
+$('#bprev').onclick=()=>bagStep(-1);$('#bnext').onclick=()=>bagStep(1);
+belt.onkeydown=e=>{if(e.key==='ArrowRight')bagStep(1);if(e.key==='ArrowLeft')bagStep(-1)};
+
+/* itinerary for print */
+const yrs=d=>{const m=d.match(/(\d{4})/g);return m?m[0]:'NOW'};
+$('#itin').innerHTML=`<header><div><div class="k">E-TICKET ITINERARY · RECORD LOCATOR PCDVOP</div><h1>Patrick Cockwell</h1>
+ <div>Senior DevOps &amp; Platform Engineer · Los Angeles, CA</div></div><div style="text-align:right" class="k">pcockwell@gmail.com<br>+1 805 588 3391<br>pcockwell.github.io/resume</div></header>
+ <p style="margin:10px 0 0">Senior DevOps engineer with a Bachelor of Software Engineering from the University of Waterloo, specializing in cloud infrastructure, developer enablement and automated tooling across AWS, GCP, Kubernetes and Terraform.</p>
+ <h2>FLIGHT SEGMENTS · EXPERIENCE</h2>
+ ${JOBS.slice(1).map(j=>`<div class="seg"><div class="when"><b>${esc(j.from)} → ${esc(j.code)}</b>${esc(j.dates)}</div><div><h3>${esc(j.name)} <span>· ${esc(j.role)}</span></h3><ul>${j.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></div>`).join('')}
+ <h2>CONNECTIONS · PROJECTS</h2>
+ ${PROJ.map(p=>`<div class="seg"><div class="when"><b>${esc(p.f)}</b>${esc(p.dates)}</div><div><h3>${esc(p.name)}</h3><ul>${p.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></div>`).join('')}
+ <h2>CHECKED BAGGAGE · SKILLS</h2>
+ <div class="bags">${SKILLS.map(([n,,t])=>`<p><b>${esc(n)}:</b> ${t.map(esc).join(', ')}</p>`).join('')}<p><b>Spoken:</b> English, French (fluent), German (basic)</p></div>
+ <h2>LOYALTY STATUS · CERTIFICATIONS</h2>
+ <div class="bags">${CERTS.map(c=>`<p><b>${esc(c.dates)}</b> · ${esc(c.name)}</p>`).join('')}</div>
+ ${barcode('PCDVOP itinerary',800,30).replace('class="bc"','class="bar" style="width:100%"')}`;
+$('#pvopen').onclick=()=>{document.body.classList.add('preview');scrollTo(0,0)};
+$('#pvclose').onclick=()=>document.body.classList.remove('preview');
+}
+</script>
+</body>
+</html>
