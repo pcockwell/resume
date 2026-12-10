@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell · trace of a career</title>
+<meta name="claude:search" content="An interactive resume styled as a dark distributed-tracing viewer, like Jaeger or Grafana Tempo. Jobs, projects and certifications are spans on a waterfall timeline with a flame-graph toggle, a zoomable minimap, a tag filter, a replay animation and a span inspector. It prints as a clean two-page resume.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   TOKENS
+   ════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#0a0d13; --panel:#10141c; --panel2:#151a24; --line:#1f2633; --line2:#2a3242;
+  --text:#d5dbe5; --dim:#7d889b; --faint:#4b5466; --accent:#7ee0c3; --warn:#f2c46d;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --tree:340px; --row:34px; --inspector:400px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:#7ee0c355}
+.mono{font-family:var(--mono)}
+.print-only{display:none}
+
+/* ════════════════════════════════════════════════════════════════
+   TOP BAR
+   ════════════════════════════════════════════════════════════════ */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;height:48px;padding:0 18px;
+  background:rgba(10,13,19,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-weight:600;letter-spacing:.02em}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #7ee0c322,0 0 14px var(--accent);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #7ee0c311,0 0 20px var(--accent)}}
+.crumbs{font-family:var(--mono);font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumbs b{color:var(--text);font-weight:500}
+.spacer{flex:1}
+.seg{display:flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{padding:5px 11px;font-size:12.5px;font-family:var(--mono);color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--line2);border-radius:7px;font-size:12.5px;font-family:var(--mono);color:var(--text);text-decoration:none;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--accent);background:#7ee0c30d}
+.btn.primary{background:var(--accent);color:#06251c;border-color:var(--accent);font-weight:600}
+.btn.primary:hover{background:#9af0d6}
+
+/* ════════════════════════════════════════════════════════════════
+   TRACE HEADER
+   ════════════════════════════════════════════════════════════════ */
+.head{padding:28px 24px 18px;display:grid;grid-template-columns:1fr auto;gap:18px 40px;border-bottom:1px solid var(--line);
+  background:radial-gradient(1200px 300px at 0% 0%,#7ee0c30f,transparent 70%),radial-gradient(800px 260px at 100% 0%,#8a7cf70d,transparent 70%)}
+.kicker{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
+.kicker .ok{color:var(--accent)}
+h1{font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px}
+h1 .op{color:var(--dim);font-weight:400}
+.role{font-family:var(--mono);color:var(--accent);font-size:14px}
+.res-attrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.kv{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);background:var(--panel);border-radius:5px;padding:2px 8px;color:var(--dim);text-decoration:none;white-space:nowrap}
+.kv b{color:var(--text);font-weight:500}
+a.kv:hover{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 28px;align-self:end;text-align:right}
+.stat .n{font-family:var(--mono);font-size:26px;font-weight:500;line-height:1.1}
+.stat .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+.stat .n.ok{color:var(--accent)}
+.bio{grid-column:1/-1;max-width:900px;color:#aab4c4;font-size:14.5px}
+.bio code{font-family:var(--mono);font-size:12.5px;color:var(--text);background:var(--panel2);padding:1px 5px;border-radius:4px}
+
+/* ════════════════════════════════════════════════════════════════
+   MINIMAP + FILTERS
+   ════════════════════════════════════════════════════════════════ */
+.controls{padding:12px 24px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.minimap{position:relative;height:66px;background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:crosshair;user-select:none;overflow:hidden}
+.minimap .mm-bar{position:absolute;height:3px;border-radius:2px;background:var(--c)}
+.minimap .mm-shade{position:absolute;top:0;bottom:0;background:#000a;pointer-events:none}
+.minimap .mm-win{position:absolute;top:0;bottom:0;border-left:2px solid var(--accent);border-right:2px solid var(--accent);pointer-events:none}
+.minimap .mm-brush{position:absolute;top:0;bottom:0;background:#7ee0c322;border:1px dashed var(--accent);pointer-events:none;display:none}
+.minimap .mm-hint{position:absolute;right:8px;top:2px;font-family:var(--mono);font-size:10.5px;color:var(--faint);pointer-events:none}
+.filterrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:4px 10px;min-width:280px}
+.search:focus-within{border-color:var(--accent)}
+.search input{background:none;border:0;outline:0;color:var(--text);font-family:var(--mono);font-size:12.5px;width:100%}
+.search kbd,.keys kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--dim)}
+.chip{font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--dim);transition:all .15s}
+.chip:hover{color:var(--text);border-color:var(--dim)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#06251c}
+.zoom{margin-left:auto}
+.match-count{font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+/* ════════════════════════════════════════════════════════════════
+   VIEWER
+   ════════════════════════════════════════════════════════════════ */
+.viewer{display:grid;grid-template-columns:1fr var(--inspector);min-height:calc(100vh - 48px)}
+.trace{min-width:0;border-right:1px solid var(--line)}
+.ruler{position:sticky;top:48px;z-index:10;display:grid;grid-template-columns:var(--tree) 1fr;height:30px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ruler .lbl{display:flex;align-items:center;padding:0 14px;font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.12em;border-right:1px solid var(--line)}
+.ruler .ticks{position:relative;overflow:hidden}
+.tick{position:absolute;top:0;bottom:0;border-left:1px solid var(--line2);padding-left:5px;font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;align-items:center}
+.rows{position:relative}
+.grid-lines{position:absolute;inset:0 0 0 var(--tree);pointer-events:none;z-index:3}
+.grid-lines i{position:absolute;top:0;bottom:0;border-left:1px dashed #1a2130}
+.row{display:grid;grid-template-columns:var(--tree) 1fr;height:var(--row);border-bottom:1px solid #141a24;cursor:pointer;position:relative;transition:opacity .2s,background .15s}
+.row:hover{background:#ffffff06}
+.row.sel{background:#7ee0c30e}
+.row.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.row.dim{opacity:.28}
+.row.match .name .op{color:var(--text)}
+.name{display:flex;align-items:center;gap:7px;padding:0 10px;min-width:0;border-right:1px solid var(--line);white-space:nowrap}
+.caret{width:16px;height:16px;display:grid;place-items:center;color:var(--dim);font-size:10px;transition:transform .15s;flex:none}
+.caret.closed{transform:rotate(-90deg)}
+.caret.leaf{visibility:hidden}
+.guide{width:14px;flex:none;align-self:stretch;border-left:1px solid var(--line2);margin-left:7px}
+.swatch{width:4px;height:18px;border-radius:2px;background:var(--c);flex:none}
+.name .svc{font-weight:600;font-size:13px}
+.name .op{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.lane{position:relative;overflow:hidden}
+.bar{position:absolute;top:9px;height:16px;min-width:3px;border-radius:3px;background:var(--c);transform-origin:left center;
+  transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .3s, left .45s cubic-bezier(.2,.8,.2,1), width .45s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 0 0 1px #0006 inset}
+.bar.child{background:repeating-linear-gradient(135deg,var(--c) 0 6px,color-mix(in srgb,var(--c) 70%,#000) 6px 12px)}
+.bar.root{background:linear-gradient(90deg,#3b4558,#59657c)}
+.bar.events{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent) inset}
+.row.sel .bar{box-shadow:0 0 0 2px var(--text) inset,0 0 18px color-mix(in srgb,var(--c) 60%,transparent)}
+.dur{position:absolute;top:8px;font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap;transition:left .45s cubic-bezier(.2,.8,.2,1),opacity .3s;pointer-events:none}
+.ev{position:absolute;top:12px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--c);border:1.5px solid var(--bg);transition:left .45s cubic-bezier(.2,.8,.2,1);z-index:2}
+.ev.tick-ev{top:13px;width:3px;height:8px;margin-left:-1px;transform:none;border:0;background:#ffffffaa}
+.replaying .bar{transform:scaleX(0)}
+.replaying .dur,.replaying .ev{opacity:0}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent);z-index:5;display:none;pointer-events:none}
+.playhead span{position:absolute;top:-1px;left:4px;font-family:var(--mono);font-size:10.5px;background:var(--accent);color:#06251c;padding:0 5px;border-radius:3px;white-space:nowrap}
+
+/* Flame graph */
+.flame{display:none;position:relative;padding:14px 0 24px;overflow:hidden}
+.flame-inner{position:relative;margin-left:0}
+.fbar{position:absolute;height:30px;border-radius:3px;background:var(--c);color:#0a0d13;font-size:12px;font-weight:600;padding:6px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;
+  border:1px solid #0a0d13;transition:left .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),opacity .2s,filter .15s}
+.fbar:hover{filter:brightness(1.15)}
+.fbar.root{background:linear-gradient(90deg,#3b4558,#59657c);color:var(--text)}
+.fbar.dim{opacity:.25}
+.fbar.sel{outline:2px solid var(--text);outline-offset:1px}
+.fbar small{font-family:var(--mono);font-weight:500;opacity:.7;margin-left:6px}
+.mode-flame .rows{display:none}
+.mode-flame .flame{display:block}
+.mode-flame .ruler{grid-template-columns:0 1fr}
+.mode-flame .ruler .lbl{display:none}
+
+/* Tooltip */
+.tip{position:fixed;z-index:50;pointer-events:none;background:#0d1118f2;border:1px solid var(--line2);border-radius:7px;padding:8px 10px;font-size:12px;max-width:320px;box-shadow:0 10px 30px #0008;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip .t1{font-weight:600}
+.tip .t2{font-family:var(--mono);color:var(--dim);font-size:11.5px}
+
+/* ════════════════════════════════════════════════════════════════
+   INSPECTOR
+   ════════════════════════════════════════════════════════════════ */
+.inspector{position:sticky;top:48px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;background:var(--panel)}
+.ins-head{padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.ins-svc{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.ins-svc .swatch{height:12px}
+.ins-title{font-size:20px;font-weight:600;line-height:1.25;margin:6px 0 4px}
+.ins-sub{color:var(--accent);font-family:var(--mono);font-size:12.5px}
+.ins-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ins-meta div{background:var(--panel2);border-radius:6px;padding:6px 8px}
+.ins-meta .l{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+.ins-meta .v{font-family:var(--mono);font-size:12.5px}
+.ins-sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+.ins-sec h3{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between}
+.attrs{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.attrs td{padding:4px 0;vertical-align:top;border-bottom:1px dashed #1d2431}
+.attrs td:first-child{color:var(--dim);padding-right:12px;white-space:nowrap;width:1%}
+.attrs .str{color:#a5d6ff}
+.log{list-style:none;display:grid;gap:10px}
+.log li{display:grid;grid-template-columns:58px 1fr;gap:10px;font-size:13px;color:#b9c2d0}
+.log .ts{font-family:var(--mono);font-size:11px;color:var(--faint);padding-top:2px}
+.log b{color:var(--text);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-family:var(--mono);font-size:11.5px;padding:1px 7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line2);color:#c3cbd8;cursor:pointer}
+.tag:hover{border-color:var(--accent);color:var(--accent)}
+.skillrow{display:grid;grid-template-columns:96px 1fr;gap:8px;margin-bottom:8px}
+.skillrow .k{font-family:var(--mono);font-size:11.5px;color:var(--dim);padding-top:2px}
+.children{display:grid;gap:6px}
+.child-link{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:var(--panel2);font-size:12.5px;text-align:left;width:100%}
+.child-link:hover{outline:1px solid var(--line2)}
+.child-link .swatch{height:14px}
+.child-link .d{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.keys{padding:14px 18px;font-size:11.5px;color:var(--faint);display:flex;flex-wrap:wrap;gap:6px 12px}
+
+/* ════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width:1100px){
+  :root{--inspector:340px;--tree:260px}
+  .stats{grid-template-columns:repeat(2,auto)}
+}
+@media (max-width:860px){
+  :root{--tree:0px}
+  .viewer{grid-template-columns:1fr}
+  .inspector{position:static;max-height:none;border-top:1px solid var(--line)}
+  .name{display:none}
+  .row{height:48px;grid-template-columns:1fr}
+  .ruler{grid-template-columns:1fr}
+  .grid-lines{left:0}
+  .topbar{gap:8px;padding:0 10px}.brand{font-size:0;gap:0}.seg button,.btn{padding:5px 8px}
+  .kv{white-space:normal}
+  .row .lane::before{content:attr(data-label);position:absolute;left:8px;top:2px;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+  .bar{top:22px;height:14px}.dur{top:20px}.ev{top:24px}
+  .ruler .lbl{display:none}
+  .head{grid-template-columns:1fr}.stats{text-align:left}
+  h1{font-size:34px}
+  .crumbs{display:none}
+  .search{min-width:0;flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ════════════════════════════════════════════════════════════════
+   PRINT — the trace collapses into a conventional 2-page résumé
+   with a miniature "career trace" Gantt as its signature element.
+   ════════════════════════════════════════════════════════════════ */
+@media print{
+  @page{size:letter;margin:12mm 14mm 12mm 14mm}
+  :root{--ink:#111722;--pdim:#5b6576;--prule:#d6dbe3}
+  html,body{background:#fff!important;color:var(--ink);font-size:9.2pt;line-height:1.38;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .screen-only,.topbar,.controls,.viewer,.tip{display:none!important}
+  .print-only{display:block}
+  .p-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:6mm;padding-bottom:3mm;border-bottom:1.5pt solid var(--ink)}
+  .p-kicker{font-family:var(--mono);font-size:7pt;color:var(--pdim);letter-spacing:.05em}
+  .p-name{font-size:25pt;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin-top:1mm}
+  .p-role{font-family:var(--mono);font-size:9pt;color:#0f7a5f;margin-top:.5mm}
+  .p-contact{font-family:var(--mono);font-size:7.6pt;color:var(--pdim);text-align:right;line-height:1.6}
+  .p-contact b{color:var(--ink);font-weight:500}
+  .p-bio{margin:3mm 0 3.5mm;font-size:9pt;color:#2b3443}
+  .p-sec{margin-top:4mm}
+  .p-sec>h2{display:flex;align-items:center;gap:2.5mm;font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--pdim);font-weight:600;margin-bottom:2mm}
+  .p-sec>h2::after{content:'';flex:1;border-top:.6pt solid var(--prule)}
+  /* gantt */
+  .gantt{border:.6pt solid var(--prule);border-radius:2mm;padding:2mm 3mm 1.5mm}
+  .g-row{display:grid;grid-template-columns:38mm 1fr;align-items:center;height:4.6mm}
+  .g-row .gl{font-size:7.2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-row .gl.child{padding-left:3mm;color:var(--pdim)}
+  .g-lane{position:relative;height:100%}
+  .g-bar{position:absolute;top:1.1mm;height:2.4mm;border-radius:.6mm;background:var(--c)}
+  .g-bar.child{opacity:.6}
+  .g-ev{position:absolute;top:1.25mm;width:2.1mm;height:2.1mm;margin-left:-1.05mm;transform:rotate(45deg);background:var(--c)}
+  .g-axis{display:grid;grid-template-columns:38mm 1fr;margin-top:.8mm}
+  .g-axis .ax{position:relative;height:3mm;border-top:.5pt solid var(--prule)}
+  .g-axis .ax span{position:absolute;font-family:var(--mono);font-size:6.2pt;color:var(--pdim);transform:translateX(-50%)}
+  .g-grid{position:absolute;top:0;bottom:0;border-left:.4pt dashed #e3e7ed}
+  /* entries */
+  .p-entry{break-inside:avoid;margin-bottom:3mm;padding-left:3mm;border-left:1.6pt solid var(--c)}
+  .p-eh{display:flex;justify-content:space-between;gap:4mm;align-items:baseline}
+  .p-co{font-weight:700;font-size:10pt}
+  .p-co .p-r{font-weight:500;color:#2b3443}
+  .p-dt{font-family:var(--mono);font-size:7.6pt;color:var(--pdim);white-space:nowrap}
+  .p-dt b{display:inline-block;margin-left:1.5mm;padding:0 1.2mm;border-radius:.8mm;background:#eef1f5;color:var(--ink);font-weight:500}
+  .p-entry ul{margin:1mm 0 0 4mm;color:#2b3443}
+  .p-entry li{margin-bottom:.4mm}
+  .p-entry li strong{color:var(--ink)}
+  .p-child{margin:1.6mm 0 0 1mm;padding:1.2mm 0 0 3mm;border-left:.8pt dashed var(--c)}
+  .p-child .p-co{font-size:9pt}
+  .p-child .tagline{font-family:var(--mono);font-size:6.8pt;color:var(--pdim);text-transform:uppercase;letter-spacing:.1em}
+  .p-tags{font-family:var(--mono);font-size:7pt;color:var(--pdim);margin-top:.8mm}
+  .p-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:7mm;break-inside:avoid}
+  .p-skill{display:grid;grid-template-columns:22mm 1fr;gap:2mm;margin-bottom:1.2mm;font-size:8pt}
+  .p-skill .k{font-family:var(--mono);font-size:7pt;color:var(--pdim);text-transform:uppercase;letter-spacing:.06em;padding-top:.3mm}
+  .p-cert{display:flex;justify-content:space-between;gap:3mm;font-size:8.2pt;padding:.8mm 0;border-bottom:.4pt dotted var(--prule)}
+  .p-cert span:last-child{font-family:var(--mono);font-size:7.4pt;color:var(--pdim);white-space:nowrap}
+  .p-foot{margin-top:4mm;font-family:var(--mono);font-size:6.8pt;color:var(--pdim);text-align:center}
+  .p-break{break-before:page}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SCREEN ═══════════════════════════ -->
+<header class="topbar screen-only">
+  <div class="brand"><span class="dot"></span>tracescope</div>
+  <div class="crumbs">traces / <b>patrick-cockwell</b> / <span id="traceId"></span></div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="View">
+    <button id="vWaterfall" aria-pressed="true">waterfall</button>
+    <button id="vFlame" aria-pressed="false">flame</button>
+  </div>
+  <button class="btn" id="replay" title="Replay (r)">▶ replay</button>
+  <button class="btn primary" id="print" title="Print / save as PDF (p)">⤓ pdf</button>
+</header>
+
+<section class="head screen-only">
+  <div>
+    <div class="kicker">ROOT SPAN · <span class="ok">● status OK</span> · <span id="kickerDur"></span></div>
+    <h1>Patrick Cockwell <span class="op">/ career</span></h1>
+    <div class="role">service.role = "Senior DevOps &amp; Platform Engineer"</div>
+    <div class="res-attrs">
+      <span class="kv">location=<b>"Los Angeles, CA"</b></span>
+      <a class="kv" href="mailto:pcockwell@gmail.com">email=<b>"pcockwell@gmail.com"</b></a>
+      <a class="kv" href="tel:+18055883391">phone=<b>"+1 805 588 3391"</b></a>
+      <a class="kv" href="https://github.com/pcockwell">github=<b>"pcockwell"</b></a>
+      <span class="kv">lang=<b>["en","fr","de"]</b></span>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sDur">—</div><div class="l">duration</div></div>
+    <div class="stat"><div class="n" id="sSpans">—</div><div class="l">spans</div></div>
+    <div class="stat"><div class="n" id="sSvc">—</div><div class="l">services</div></div>
+    <div class="stat"><div class="n ok">0</div><div class="l">errors</div></div>
+  </div>
+  <p class="bio" id="bio"></p>
+</section>
+
+<section class="controls screen-only">
+  <div class="minimap" id="minimap" title="Drag to zoom · double-click to reset">
+    <div class="mm-brush" id="mmBrush"></div>
+    <span class="mm-hint">drag to zoom · dbl-click resets</span>
+  </div>
+  <div class="filterrow">
+    <label class="search"><span style="color:var(--dim)">⌕</span><input id="q" placeholder='filter spans, e.g. "terraform"' autocomplete="off"><kbd>/</kbd></label>
+    <div id="chips" style="display:contents"></div>
+    <span class="match-count" id="matchCount"></span>
+    <div class="seg zoom" role="group" aria-label="Zoom">
+      <button data-z="all" aria-pressed="true">all</button>
+      <button data-z="8">8y</button>
+      <button data-z="3">3y</button>
+    </div>
+  </div>
+</section>
+
+<main class="viewer screen-only" id="viewer">
+  <section class="trace" id="trace">
+    <div class="ruler"><div class="lbl">service · operation</div><div class="ticks" id="ticks"></div></div>
+    <div class="rows" id="rows"><div class="grid-lines" id="gridLines"></div></div>
+    <div class="flame" id="flame"><div class="flame-inner" id="flameInner"></div></div>
+  </section>
+  <aside class="inspector" id="inspector" aria-live="polite"></aside>
+</main>
+<div class="tip" id="tip"></div>
+
+<!-- ═══════════════════════════ PRINT ═══════════════════════════ -->
+<article class="print-only" id="printDoc"></article>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   DATA — the whole résumé, modelled as spans.
+   start/end are "YYYY-MM"; end is inclusive.
+   ════════════════════════════════════════════════════════════════ */
+const PERSON = {
+  bio: `Senior DevOps Engineer with a Bachelor's of Software Engineering from the University of Waterloo. Specializing in cloud infrastructure management, developer enablement, and automated tooling, with deep expertise across <code>AWS</code>, <code>GCP</code>, <code>Kubernetes</code>, and <code>Terraform</code>. Committed to improving engineering velocity, platform reliability, and observability maturity across every organization I join.`,
+  skills: {
+    'cloud.aws': ['AWS','EKS','EC2','RDS','S3','Lambda','Route53','IAM'],
+    'cloud.gcp': ['GCP','GKE','BigQuery','Cloud Storage','IAM'],
+    'iac':       ['Terraform','Terragrunt','Atlantis','Ansible'],
+    'k8s':       ['Kubernetes','ArgoCD','Helm','Kustomize'],
+    'o11y':      ['Datadog','OpenTelemetry','Prometheus','Grafana','Loki','Mimir','Tempo','Pyroscope','PagerDuty','OnCall','AllQuiet'],
+    'ai':        ['Claude Code','Cursor','Notion AI'],
+    'lang':      ['Python','SQL','JavaScript','Terraform HCL','YAML','Bash'],
+  },
+  spoken: ['English (native)','French (fluent)','German (basic)'],
+};
+
+const SPANS = [
+  { id:'root', parent:null, svc:'patrick-cockwell', op:'career', start:'2009-09', end:'2026-04', c:'#59657c' },
+
+  { id:'uw', parent:'root', svc:'uwaterloo', op:'Bachelor of Software Engineering', start:'2009-09', end:'2015-04', c:'#b69cff', kind:'education',
+    attrs:{ institution:'University of Waterloo', degree:'BSE', location:'Waterloo, ON' },
+    events:['Software Engineering co-op program','Graduated 2015'], tags:['Python','JavaScript','SQL'] },
+
+  { id:'flyr', parent:'root', svc:'flyr', op:'Data / DevOps Engineer', start:'2018-05', end:'2020-03', c:'#ff8f7a',
+    attrs:{ company:'Flyr Inc.', role:'Data / DevOps Engineer' },
+    events:['Led development of the Flyr <b>ETL data platform</b>, enabling high-throughput ingestion pipelines',
+            'Redesigned <b>GCP</b> resource architecture in Terraform, enabling on-demand client environment provisioning'],
+    tags:['GCP','BigQuery','Terraform','Python','SQL'] },
+
+  { id:'freefall', parent:'root', svc:'freefall-consulting', op:'Owner / Contractor / Developer', start:'2020-06', end:'2021-07', c:'#f2c46d',
+    attrs:{ company:'Freefall Consulting Inc.', role:'Owner / Contractor / Developer' },
+    events:['Contributed to the <b>edX</b> open-source platform (top LMS used by MIT, Harvard, and others)',
+            'Provisioned and codified client infrastructure architectures as <b>Terraform</b> modules'],
+    tags:['Terraform','AWS','Python','JavaScript'] },
+
+  { id:'abk', parent:'root', svc:'activision-blizzard-media', op:'Senior DevOps Engineer', start:'2021-08', end:'2024-07', c:'#6cb6ff',
+    attrs:{ company:'Activision Blizzard Media', role:'Senior DevOps Engineer' },
+    events:['Built and maintained <b>CI/CD pipelines</b> and infrastructure for code testing and deployment at scale',
+            'Standardized infrastructure management using <b>Terraform</b> and <b>Terragrunt</b>',
+            'Managed distributed compute on <b>Kubernetes</b> using <b>Kustomize</b>, <b>Helm</b>, and <b>ArgoCD</b>'],
+    tags:['Kubernetes','Terraform','Terragrunt','Helm','Kustomize','ArgoCD','AWS','EKS'] },
+
+  { id:'rematter', parent:'root', svc:'rematter', op:'Senior DevOps Engineer', start:'2024-07', end:'2025-08', c:'#5fd39b',
+    attrs:{ company:'ReMatter Inc.', role:'Senior DevOps Engineer' },
+    events:['Modernized developer infrastructure by deploying <b>ArgoCD</b> for GitOps-based application management',
+            'Architected enterprise observability platform: <b>Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet</b>',
+            'Led company-wide infrastructure assessment with strategic recommendations across all DevOps domains'],
+    tags:['ArgoCD','Kubernetes','Grafana','Prometheus','Loki','Mimir','Tempo','AllQuiet','AWS'] },
+
+  { id:'argo', parent:'rematter', svc:'rematter', op:'Continuous Delivery via GitOps & ArgoCD', start:'2024-11', end:'2025-08', c:'#5fd39b', kind:'project',
+    attrs:{ project:'Rapid & Consistent Kubernetes Deployments' },
+    events:['Rolled out <b>ArgoCD</b> for continuous delivery across all environments and operational tooling',
+            'Refactored and standardized Kubernetes manifests, eliminating configuration drift and redundancy'],
+    tags:['ArgoCD','Kubernetes','Kustomize','Helm'] },
+
+  { id:'lgtm', parent:'rematter', svc:'rematter', op:'Full-Stack Monitoring Infrastructure', start:'2025-01', end:'2025-08', c:'#5fd39b', kind:'project',
+    attrs:{ project:'Comprehensive Telemetry & Alerting' },
+    events:['Deployed full observability stack: <b>Prometheus</b>, <b>AlertManager</b>, <b>Grafana</b>, <b>Loki</b>, <b>Mimir</b>, and <b>Tempo</b>',
+            'Built oncall rotation and alerting infrastructure from scratch using the <b>AllQuiet</b> platform',
+            'Conducted observability enablement sessions for engineering teams and non-technical stakeholders'],
+    tags:['Prometheus','Grafana','Loki','Mimir','Tempo','AllQuiet','OpenTelemetry'] },
+
+  { id:'nobs', parent:'root', svc:'nobs-tech', op:'Senior Observability Engineer', start:'2025-12', end:'2026-04', c:'#ff7ac6',
+    attrs:{ company:'NoBS Tech', role:'Senior Observability Engineer' },
+    events:['Enhanced <b>Datadog</b> data collection, visibility, and alerting across multiple concurrent client engagements',
+            'Identified and implemented cost-optimization strategies for Datadog monitoring',
+            'Introduced AI-assisted development tooling and built custom internal workflows'],
+    tags:['Datadog','OpenTelemetry','Claude Code','Cursor'] },
+
+  { id:'plugins', parent:'nobs', svc:'nobs-tech', op:'Claude Code Plugin Marketplace & Skills', start:'2026-01', end:'2026-04', c:'#ff7ac6', kind:'project',
+    attrs:{ project:'Engineering Enablement & AI Tooling' },
+    events:['Configured a private GitHub repository to serve as an internal <b>Claude Code Plugin Marketplace</b>',
+            'Built several AI enabled <b>Claude Code</b> &amp; <b>Claude Desktop</b> skills and automated workflows',
+            'Provided strategies and education so engineers and non-technical teammates alike could harness AI tooling'],
+    tags:['Claude Code','Notion AI','Cursor'] },
+
+  { id:'certs', parent:'root', svc:'certifications', op:'credential.issue', start:'2024-04', end:'2026-04', c:'#e7d27c', kind:'events',
+    attrs:{ issuers:'CNCF, HashiCorp, Linux Foundation, Datadog' },
+    marks:[
+      { at:'2024-04', name:'HashiCorp Certified: Terraform Associate' },
+      { at:'2024-04', name:'CNCF Certified Kubernetes Administrator (CKA)', href:'../../CNCFCertifiedKubernetesAdministratorCertificate.pdf' },
+      { at:'2024-06', name:'CNCF Certified Kubernetes App Developer (CKAD)', href:'../../CNCFCertifiedKubernetesApplicationDeveloperCertificate.pdf' },
+      { at:'2025-03', name:'CNCF OpenTelemetry Certified Associate', href:'../../LinuxFoundationOpenTelemetryCertifiedAssociateCertificate.pdf' },
+      { at:'2026-02', name:'Datadog Certified: APM & Distributed Tracing' },
+      { at:'2026-04', name:'Datadog Certified: Fundamentals' },
+    ],
+    tags:['Kubernetes','Terraform','OpenTelemetry','Datadog'] },
+];
+
+const CHIPS = ['AWS','GCP','Kubernetes','Terraform','ArgoCD','Grafana','Datadog','OpenTelemetry','Claude Code'];
+
+/* ════════════════════════════════════════════════════════════════
+   HELPERS
+   ════════════════════════════════════════════════════════════════ */
+const $ = s => document.querySelector(s);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const m = s => { const [y,mo] = s.split('-').map(Number); return y*12 + mo - 1; };
+const fmtM = n => `${MON[n%12]} ${Math.floor(n/12)}`;
+const fmtDur = n => { const y=Math.floor(n/12), r=n%12; return (y?`${y}y`:'') + (r||!y?` ${r}m`:'').trimStart(); };
+const hex = (seed,len) => { let h=2166136261; for (const ch of seed) h=Math.imul(h^ch.charCodeAt(0),16777619);
+  let out=''; while(out.length<len){ h=Math.imul(h^(h>>>13),1597334677)>>>0; out+=h.toString(16).padStart(8,'0'); } return out.slice(0,len); };
+const strip = s => s.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+
+SPANS.forEach(s => {
+  s.s = m(s.start); s.e = m(s.end) + 1; s.d = s.e - s.s;
+  s.kids = SPANS.filter(k => k.parent === s.id);
+  s.spanId = hex(s.id, 16);
+  s.events = s.events || []; s.tags = s.tags || []; s.attrs = s.attrs || {};
+  s.text = [s.svc, s.op, ...s.events.map(strip), ...s.tags, ...Object.values(s.attrs), ...(s.marks||[]).map(x=>x.name)].join(' ').toLowerCase();
+});
+SPANS.forEach(s => { let d=0,p=s; while(p.parent){ p=SPANS.find(x=>x.id===p.parent); d++; } s.depth=d; });
+const ROOT = SPANS[0];
+ROOT.text += ' ' + Object.values(PERSON.skills).flat().join(' ').toLowerCase();
+const TRACE_ID = hex('pcockwell-career', 32);
+
+/* View state */
+const FULL = { s: ROOT.s, e: ROOT.e };
+const DEFAULT_VIEW = { s: m('2018-01'), e: ROOT.e };
+const state = { view:{...DEFAULT_VIEW}, sel:'root', collapsed:new Set(), q:'', mode:'waterfall' };
+const pct = x => ((x - state.view.s) / (state.view.e - state.view.s)) * 100;
+
+/* Ordering = depth-first, children sorted by start */
+function order(span = ROOT, out = []) { out.push(span); [...span.kids].sort((a,b)=>a.s-b.s).forEach(k=>order(k,out)); return out; }
+const ORDER = order();
+
+/* ════════════════════════════════════════════════════════════════
+   STATIC CHROME
+   ════════════════════════════════════════════════════════════════ */
+$('#traceId').textContent = TRACE_ID.slice(0,16) + '…';
+$('#kickerDur').textContent = `${fmtM(ROOT.s)} → ${fmtM(ROOT.e-1)}`;
+$('#sDur').textContent = fmtDur(ROOT.d);
+$('#sSpans').textContent = SPANS.length;
+$('#sSvc').textContent = new Set(SPANS.map(s=>s.svc)).size;
+$('#bio').innerHTML = PERSON.bio;
+
+$('#chips').innerHTML = CHIPS.map(c=>`<button class="chip" aria-pressed="false" data-chip="${c}">${c}</button>`).join('');
+
+/* ════════════════════════════════════════════════════════════════
+   WATERFALL
+   ════════════════════════════════════════════════════════════════ */
+const rowsEl = $('#rows');
+function buildRows(){
+  ORDER.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'row'; row.dataset.id = s.id; row.style.setProperty('--c', s.c);
+    const guides = '<span class="guide"></span>'.repeat(Math.max(0,s.depth));
+    const caret = s.kids.length ? '<span class="caret">▼</span>' : '<span class="caret leaf"></span>';
+    const barCls = s.id==='root' ? 'root' : s.kind==='project' ? 'child' : s.kind==='events' ? 'events' : '';
+    row.innerHTML = `
+      <div class="name">${guides}${caret}<span class="swatch"></span><span class="svc">${s.svc}</span><span class="op">${s.op}</span></div>
+      <div class="lane" data-label="${s.svc} · ${s.op}">
+        <div class="bar ${barCls}"></div>
+        <span class="dur">${fmtDur(s.d)}</span>
+        ${(s.marks||[]).map((mk,i)=>`<span class="ev" data-mark="${i}"></span>`).join('')}
+        ${s.kind!=='events' && s.id!=='root' ? s.events.map((_,i)=>`<span class="ev tick-ev" data-tick="${i}"></span>`).join('') : ''}
+      </div>`;
+    rowsEl.appendChild(row);
+    s.row = row;
+  });
+}
+
+function layout(){
+  // ruler & grid
+  const span = state.view.e - state.view.s;
+  const yrs = span/12, step = yrs>12 ? 2 : yrs>4 ? 1 : 0.5;
+  let ticks='', grid='';
+  for (let t = Math.ceil(state.view.s/(12*step))*12*step; t < state.view.e; t += 12*step) {
+    const lab = (t%12===0) ? `${t/12}` : `${MON[t%12]} ’${String(Math.floor(t/12)).slice(2)}`;
+ if (pct(t) > 95) continue;
+    ticks += `<span class="tick" style="left:${pct(t)}%">${lab}</span>`;
+    grid  += `<i style="left:${pct(t)}%"></i>`;
+  }
+  $('#ticks').innerHTML = ticks;
+  $('#gridLines').innerHTML = grid + '<div class="playhead" id="playhead"><span></span></div>';
+
+  // bars
+  SPANS.forEach(s => {
+    const L = pct(s.s), W = pct(s.e) - L;
+    const bar = s.row.querySelector('.bar'), dur = s.row.querySelector('.dur');
+    bar.style.left = L+'%'; bar.style.width = W+'%';
+    const right = L + W;
+    // put the duration label outside the bar, flipping to the left side if it would overflow
+    if (s.e <= state.view.s) { dur.textContent = `◂ ${fmtM(s.s)} – ${fmtM(s.e-1)} · ${fmtDur(s.d)}`; dur.style.left='6px'; dur.style.transform='none'; }
+    else if (right > 86) { dur.textContent = fmtDur(s.d); dur.style.left = `calc(${L}% - 6px)`; dur.style.transform='translateX(-100%)'; }
+    else { dur.textContent = fmtDur(s.d); dur.style.left = `calc(${right}% + 6px)`; dur.style.transform='none'; }
+    (s.marks||[]).forEach((mk,i)=>{ s.row.querySelector(`[data-mark="${i}"]`).style.left = pct(m(mk.at)+.5)+'%'; });
+    s.events.forEach((_,i)=>{ const el=s.row.querySelector(`[data-tick="${i}"]`); if(el) el.style.left = pct(s.s + s.d*(i+1)/(s.events.length+1))+'%'; });
+  });
+  layoutFlame(); layoutMinimap(); syncZoomButtons();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   FLAME GRAPH (icicle, time-aligned)
+   ════════════════════════════════════════════════════════════════ */
+function buildFlame(){
+  const fi = $('#flameInner');
+  // pack children of the same parent that overlap into extra "lanes" so nothing hides
+  const lanes = {}; // depth -> array of end times per lane
+  const rowOf = {};
+  ORDER.forEach(s=>{
+    const base = s.parent ? rowOf[s.parent] + 1 : 0;
+    let r = base; lanes[r] ||= [];
+    while ((lanes[r]||[]).some(([a,b]) => s.s < b && a < s.e)) r++;
+    (lanes[r] ||= []).push([s.s,s.e]); rowOf[s.id] = r;
+  });
+  const maxRow = Math.max(...Object.values(rowOf));
+  fi.style.height = (maxRow+1)*34 + 'px';
+  ORDER.forEach(s=>{
+    const el = document.createElement('div');
+    el.className = 'fbar' + (s.id==='root'?' root':'');
+    el.style.setProperty('--c', s.c); el.style.top = rowOf[s.id]*34+'px'; el.dataset.id = s.id;
+    el.innerHTML = `${s.id==='root'?'Patrick Cockwell · career':(s.attrs.company||s.attrs.institution||s.op)}<small>${fmtDur(s.d)}</small>`;
+    fi.appendChild(el); s.fbar = el;
+  });
+}
+function layoutFlame(){ SPANS.forEach(s=>{ const L=pct(s.s); s.fbar.style.left=L+'%'; s.fbar.style.width=`calc(${pct(s.e)-L}% - 2px)`; }); }
+
+/* ════════════════════════════════════════════════════════════════
+   MINIMAP + BRUSH ZOOM
+   ════════════════════════════════════════════════════════════════ */
+const mm = $('#minimap');
+const fp = x => ((x-FULL.s)/(FULL.e-FULL.s))*100;
+ORDER.forEach((s,i)=>{ const b=document.createElement('div'); b.className='mm-bar'; b.style.setProperty('--c',s.c);
+  b.style.left=fp(s.s)+'%'; b.style.width=(fp(s.e)-fp(s.s))+'%'; b.style.top=(16+i*4.2)+'px'; mm.appendChild(b); });
+mm.insertAdjacentHTML('beforeend','<div class="mm-shade" id="shL"></div><div class="mm-shade" id="shR"></div><div class="mm-win" id="mmWin"></div>');
+function layoutMinimap(){
+  const a=fp(state.view.s), b=fp(state.view.e);
+  $('#shL').style.cssText=`left:0;width:${a}%`; $('#shR').style.cssText=`left:${b}%;right:0`;
+  $('#mmWin').style.cssText=`left:${a}%;width:${b-a}%`;
+}
+let drag=null;
+const mmX = e => { const r=mm.getBoundingClientRect(); return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)); };
+mm.addEventListener('pointerdown', e=>{ drag={a:mmX(e)}; mm.setPointerCapture(e.pointerId); });
+mm.addEventListener('pointermove', e=>{ if(!drag) return; drag.b=mmX(e); const br=$('#mmBrush');
+  br.style.display='block'; br.style.left=Math.min(drag.a,drag.b)*100+'%'; br.style.width=Math.abs(drag.b-drag.a)*100+'%'; });
+mm.addEventListener('pointerup', ()=>{ $('#mmBrush').style.display='none';
+  if (drag && drag.b!=null && Math.abs(drag.b-drag.a)>0.01){
+    const lo=Math.min(drag.a,drag.b), hi=Math.max(drag.a,drag.b), w=FULL.e-FULL.s;
+    setView(Math.round(FULL.s+lo*w), Math.max(Math.round(FULL.s+hi*w), Math.round(FULL.s+lo*w)+3));
+  } drag=null; });
+mm.addEventListener('dblclick', ()=>setView(FULL.s,FULL.e));
+function setView(s,e){ state.view={s:Math.max(FULL.s,s), e:Math.min(FULL.e,e)}; layout(); }
+function syncZoomButtons(){
+  const yrs=(state.view.e-state.view.s)/12, full=state.view.s===FULL.s&&state.view.e===FULL.e;
+  document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.z==='all'?full:(!full&&Math.round(yrs)==+b.dataset.z&&state.view.e===FULL.e))));
+}
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{ const z=b.dataset.z; z==='all'?setView(FULL.s,FULL.e):setView(FULL.e-12*z,FULL.e); });
+
+/* ════════════════════════════════════════════════════════════════
+   SELECTION, COLLAPSE, FILTER
+   ════════════════════════════════════════════════════════════════ */
+function visible(s){ let p=s; while(p.parent){ p=SPANS.find(x=>x.id===p.parent); if(state.collapsed.has(p.id)) return false; } return true; }
+function paint(){
+  const q=state.q.trim().toLowerCase(); let hits=0;
+  SPANS.forEach(s=>{
+    const hit = !q || s.text.includes(q); if(q&&hit&&s.id!=='root') hits++;
+    s.row.style.display = visible(s) ? '' : 'none';
+    s.row.classList.toggle('dim', !!q && !hit);
+    s.row.classList.toggle('match', !!q && hit);
+    s.row.classList.toggle('sel', state.sel===s.id);
+    const c=s.row.querySelector('.caret'); if(c) c.classList.toggle('closed', state.collapsed.has(s.id));
+    s.fbar.classList.toggle('dim', !!q && !hit); s.fbar.classList.toggle('sel', state.sel===s.id);
+  });
+  $('#matchCount').textContent = q ? `${hits} span${hits===1?'':'s'} match` : '';
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', String(c.dataset.chip.toLowerCase()===q)));
+}
+function select(id){ state.sel=id; paint(); inspect(SPANS.find(s=>s.id===id)); }
+function setQuery(q){ state.q=q; $('#q').value=q; paint(); }
+
+rowsEl.addEventListener('click', e=>{
+  const row=e.target.closest('.row'); if(!row) return; const id=row.dataset.id;
+  if (e.target.closest('.caret') && SPANS.find(s=>s.id===id).kids.length){
+    state.collapsed.has(id)?state.collapsed.delete(id):state.collapsed.add(id); paint(); return; }
+  select(id);
+});
+$('#flameInner').addEventListener('click', e=>{ const b=e.target.closest('.fbar'); if(b) select(b.dataset.id); });
+$('#q').addEventListener('input', e=>{ state.q=e.target.value; paint(); });
+$('#chips').addEventListener('click', e=>{ const c=e.target.closest('.chip'); if(!c) return;
+  setQuery(state.q.toLowerCase()===c.dataset.chip.toLowerCase() ? '' : c.dataset.chip); });
+
+/* ════════════════════════════════════════════════════════════════
+   INSPECTOR
+   ════════════════════════════════════════════════════════════════ */
+function inspect(s){
+  const ins=$('#inspector');
+  const parent = s.parent ? SPANS.find(x=>x.id===s.parent) : null;
+  const attrs = { 'trace_id':TRACE_ID, 'span_id':s.spanId, ...(parent?{'parent_id':parent.spanId}:{}),
+    'span.kind': s.id==='root'?'SERVER':s.kind==='project'?'INTERNAL':s.kind==='events'?'PRODUCER':'CLIENT',
+    ...s.attrs, 'otel.status_code':'OK' };
+  let body = '';
+
+  if (s.id==='root'){
+    body += `<div class="ins-sec"><h3>service.description</h3><p style="color:#b9c2d0;font-size:13px">${PERSON.bio.replace(/<\/?code>/g,'')}</p></div>`;
+    body += `<div class="ins-sec"><h3>resource.skills <span>${Object.values(PERSON.skills).flat().length}</span></h3>${
+      Object.entries(PERSON.skills).map(([k,v])=>`<div class="skillrow"><span class="k">${k}</span><div class="tags">${v.map(t=>`<span class="tag" data-tag="${t}">${t}</span>`).join('')}</div></div>`).join('')
+    }<div class="skillrow"><span class="k">spoken</span><div class="tags">${PERSON.spoken.map(t=>`<span class="tag" style="cursor:default">${t}</span>`).join('')}</div></div></div>`;
+  }
+  if (s.kids.length){
+    body += `<div class="ins-sec"><h3>child spans <span>${s.kids.length}</span></h3><div class="children">${
+      [...s.kids].sort((a,b)=>b.s-a.s).map(k=>`<button class="child-link" data-go="${k.id}" style="--c:${k.c}"><span class="swatch"></span>${k.attrs.company||k.attrs.institution||k.op}<span class="d">${fmtDur(k.d)}</span></button>`).join('')
+    }</div></div>`;
+  }
+  if (s.marks){
+    body += `<div class="ins-sec"><h3>span events <span>${s.marks.length}</span></h3><ul class="log">${
+      [...s.marks].reverse().map(mk=>`<li><span class="ts">${MON[m(mk.at)%12]} ${mk.at.slice(0,4)}</span><span>${mk.href?`<a href="${mk.href}" target="_blank" rel="noopener">${mk.name}</a>`:mk.name}</span></li>`).join('')
+    }</ul></div>`;
+  } else if (s.events.length){
+    body += `<div class="ins-sec"><h3>span events · log <span>${s.events.length}</span></h3><ul class="log">${
+      s.events.map((ev,i)=>`<li><span class="ts">+${fmtDur(Math.round(s.d*(i+1)/(s.events.length+1)))}</span><span>${ev}</span></li>`).join('')
+    }</ul></div>`;
+  }
+  if (s.tags.length){
+    body += `<div class="ins-sec"><h3>tags</h3><div class="tags">${s.tags.map(t=>`<span class="tag" data-tag="${t}">${t}</span>`).join('')}</div></div>`;
+  }
+  body += `<div class="ins-sec"><h3>attributes</h3><table class="attrs">${
+    Object.entries(attrs).map(([k,v])=>`<tr><td>${k}</td><td class="str">"${v}"</td></tr>`).join('')
+  }</table></div>`;
+
+  ins.innerHTML = `
+    <div class="ins-head" style="--c:${s.c}">
+      <div class="ins-svc"><span class="swatch"></span>${s.svc}${parent?` <span style="color:var(--faint)">← ${parent.svc}</span>`:''}</div>
+      <div class="ins-title">${s.id==='root'?'Patrick Cockwell':(s.attrs.company||s.attrs.institution||s.op)}</div>
+      <div class="ins-sub">${s.id==='root'?'career · root span':s.kind==='project'?s.op:s.op}</div>
+      <div class="ins-meta">
+        <div><div class="l">start</div><div class="v">${fmtM(s.s)}</div></div>
+        <div><div class="l">end</div><div class="v">${fmtM(s.e-1)}</div></div>
+        <div><div class="l">duration</div><div class="v">${fmtDur(s.d)}</div></div>
+      </div>
+    </div>${body}
+    <div class="keys"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>←</kbd>/<kbd>→</kbd> fold</span><span><kbd>/</kbd> filter</span><span><kbd>f</kbd> flame</span><span><kbd>r</kbd> replay</span><span><kbd>p</kbd> pdf</span></div>`;
+  ins.scrollTop = 0;
+}
+$('#inspector').addEventListener('click', e=>{
+  const go=e.target.closest('[data-go]'); if(go){ select(go.dataset.go); return; }
+  const t=e.target.closest('.tag[data-tag]'); if(t) setQuery(t.dataset.tag);
+});
+
+/* ════════════════════════════════════════════════════════════════
+   TOOLTIP
+   ════════════════════════════════════════════════════════════════ */
+const tip=$('#tip');
+document.addEventListener('mousemove', e=>{
+  const ev=e.target.closest('.ev:not(.tick-ev)'), bar=e.target.closest('.bar,.fbar');
+  let html='';
+  if (ev){ const s=SPANS.find(x=>x.id===ev.closest('.row').dataset.id), mk=s.marks[+ev.dataset.mark];
+    html=`<div class="t1">◆ ${mk.name}</div><div class="t2">event @ ${fmtM(m(mk.at))}</div>`; }
+  else if (bar){ const id=(bar.closest('.row')||bar).dataset.id, s=SPANS.find(x=>x.id===id);
+    html=`<div class="t1">${s.attrs.company||s.attrs.institution||(s.id==='root'?'Patrick Cockwell':s.op)}</div><div class="t2">${s.svc} · ${s.op}</div><div class="t2">${fmtM(s.s)} → ${fmtM(s.e-1)} · ${fmtDur(s.d)}</div>`; }
+  if (html){ tip.innerHTML=html; tip.classList.add('on');
+    const x=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8); tip.style.left=x+'px'; tip.style.top=(e.clientY+16)+'px'; }
+  else tip.classList.remove('on');
+});
+
+/* ════════════════════════════════════════════════════════════════
+   REPLAY — spans "arrive" in start order while a playhead sweeps time
+   ════════════════════════════════════════════════════════════════ */
+let replayTimer=null;
+function replay(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const trace=$('#trace'); clearTimeout(replayTimer);
+  trace.classList.add('replaying');
+  const sorted=[...SPANS].sort((a,b)=>a.s-b.s), total=2600, span=state.view.e-state.view.s;
+  SPANS.forEach(s=>{ s.row.querySelector('.bar').style.transitionDelay='0s'; });
+  void trace.offsetWidth;
+  sorted.forEach(s=>{ const t=Math.max(0,(s.s-state.view.s)/span)*total;
+    s.row.querySelector('.bar').style.transitionDelay=t+'ms'; });
+  const ph=$('#playhead'); ph.style.display='block';
+  const t0=performance.now();
+  (function tick(now){ const k=Math.min(1,(now-t0)/total); ph.style.left=`calc(${k*100}%)`;
+    ph.firstElementChild.textContent=fmtM(Math.round(state.view.s+k*(span-1)));
+    if(k<1) requestAnimationFrame(tick); else setTimeout(()=>ph.style.display='none',500); })(t0);
+  requestAnimationFrame(()=>trace.classList.remove('replaying'));
+  replayTimer=setTimeout(()=>SPANS.forEach(s=>s.row.querySelector('.bar').style.transitionDelay='0s'), total+900);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MODE + KEYS
+   ════════════════════════════════════════════════════════════════ */
+function setMode(mode){ state.mode=mode; $('#trace').classList.toggle('mode-flame',mode==='flame');
+  $('#vWaterfall').setAttribute('aria-pressed',String(mode==='waterfall')); $('#vFlame').setAttribute('aria-pressed',String(mode==='flame')); }
+$('#vWaterfall').onclick=()=>setMode('waterfall'); $('#vFlame').onclick=()=>setMode('flame');
+$('#replay').onclick=replay; $('#print').onclick=()=>window.print();
+
+document.addEventListener('keydown', e=>{
+  if (e.target.matches('input')){ if(e.key==='Escape'){ setQuery(''); e.target.blur(); } return; }
+  const vis=ORDER.filter(visible), i=vis.findIndex(s=>s.id===state.sel);
+  if (e.key==='j'||e.key==='ArrowDown'){ select(vis[Math.min(vis.length-1,i+1)].id); e.preventDefault(); }
+  else if (e.key==='k'||e.key==='ArrowUp'){ select(vis[Math.max(0,i-1)].id); e.preventDefault(); }
+  else if (e.key==='ArrowLeft'){ state.collapsed.add(state.sel); paint(); }
+  else if (e.key==='ArrowRight'){ state.collapsed.delete(state.sel); paint(); }
+  else if (e.key==='/'){ $('#q').focus(); e.preventDefault(); }
+  else if (e.key==='f'){ setMode(state.mode==='flame'?'waterfall':'flame'); }
+  else if (e.key==='r'){ replay(); }
+  else if (e.key==='p'){ window.print(); }
+  else if (e.key==='Escape'){ setQuery(''); }
+});
+
+/* ════════════════════════════════════════════════════════════════
+   PRINT DOCUMENT — generated from the same span data
+   ════════════════════════════════════════════════════════════════ */
+function buildPrint(){
+  const P=x=>((x-FULL.s)/(FULL.e-FULL.s))*100;
+  const jobs = SPANS.filter(s=>s.parent==='root' && s.attrs.company).sort((a,b)=>b.s-a.s);
+  const ganttRows = ORDER.filter(s=>s.id!=='root');
+  let axis=''; for(let y=Math.ceil(FULL.s/12);y*12<=FULL.e;y+=2) axis+=`<span style="left:${P(y*12)}%">${y}</span>`;
+  let gridl=''; for(let y=Math.ceil(FULL.s/12);y*12<=FULL.e;y+=2) gridl+=`<i class="g-grid" style="left:${P(y*12)}%"></i>`;
+
+  const gantt = ganttRows.map(s=>`
+    <div class="g-row" style="--c:${s.c}">
+      <div class="gl ${s.depth>1?'child':''}">${s.depth>1?'↳ ':''}${s.attrs.company||s.attrs.institution||(s.kind==='events'?'Certifications':s.op)}</div>
+      <div class="g-lane">${gridl}${s.marks ? s.marks.map(mk=>`<i class="g-ev" style="left:${P(m(mk.at)+.5)}%"></i>`).join('')
+        : `<i class="g-bar ${s.depth>1?'child':''}" style="left:${P(s.s)}%;width:${P(s.e)-P(s.s)}%"></i>`}</div>
+    </div>`).join('');
+
+  const entry = s => `
+    <div class="p-entry" style="--c:${s.c}">
+      <div class="p-eh"><div class="p-co">${s.attrs.company} <span class="p-r">· ${s.attrs.role}</span></div>
+        <div class="p-dt">${fmtM(s.s)} – ${fmtM(s.e-1)}<b>${fmtDur(s.d)}</b></div></div>
+      <ul>${s.events.map(e=>`<li>${e.replace(/<b>/g,'<strong>').replace(/<\/b>/g,'</strong>')}</li>`).join('')}</ul>
+      ${s.kids.sort((a,b)=>b.s-a.s).map(k=>`
+        <div class="p-child">
+          <div class="tagline">child span · project</div>
+          <div class="p-eh"><div class="p-co">${k.op} <span class="p-r">· ${k.attrs.project}</span></div><div class="p-dt">${fmtM(k.s)} – ${fmtM(k.e-1)}</div></div>
+          <ul>${k.events.map(e=>`<li>${e.replace(/<b>/g,'<strong>').replace(/<\/b>/g,'</strong>')}</li>`).join('')}</ul>
+        </div>`).join('')}
+      <div class="p-tags">tags: ${s.tags.join(' · ')}</div>
+    </div>`;
+
+  const certs = SPANS.find(s=>s.id==='certs').marks.slice().reverse();
+  const skillNames = {'cloud.aws':'AWS','cloud.gcp':'GCP','iac':'IaC / GitOps','k8s':'Kubernetes','o11y':'Observability','ai':'AI tools','lang':'Languages'};
+
+  $('#printDoc').innerHTML = `
+    <header class="p-head">
+      <div>
+        <div class="p-kicker">trace ${TRACE_ID.slice(0,16)} · ${SPANS.length} spans · status OK</div>
+        <div class="p-name">Patrick Cockwell</div>
+        <div class="p-role">Senior DevOps &amp; Platform Engineer · ${fmtDur(ROOT.d)} trace</div>
+      </div>
+      <div class="p-contact"><b>Los Angeles, CA</b><br>pcockwell@gmail.com<br>+1 805 588 3391<br>pcockwell.github.io/resume</div>
+    </header>
+    <p class="p-bio">${PERSON.bio.replace(/<\/?code>/g,'')}</p>
+    <section class="p-sec"><h2>Career trace</h2>
+      <div class="gantt">${gantt}<div class="g-axis"><div></div><div class="ax">${axis}</div></div></div>
+    </section>
+    <section class="p-sec"><h2>Experience</h2>${jobs.map(entry).join('')}</section>
+    <section class="p-sec p-cols">
+      <div><h2 style="display:flex;align-items:center;gap:2.5mm;font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--pdim);font-weight:600;margin-bottom:2mm">Skills</h2>
+        ${Object.entries(PERSON.skills).map(([k,v])=>`<div class="p-skill"><span class="k">${skillNames[k]}</span><span>${v.join(', ')}</span></div>`).join('')}
+        <div class="p-skill"><span class="k">Spoken</span><span>${PERSON.spoken.join(', ')}</span></div>
+      </div>
+      <div><h2 style="font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--pdim);font-weight:600;margin-bottom:2mm">Certifications</h2>
+        ${certs.map(c=>`<div class="p-cert"><span>${c.name}</span><span>${fmtM(m(c.at))}</span></div>`).join('')}
+        <h2 style="font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--pdim);font-weight:600;margin:4mm 0 2mm">Education</h2>
+        <div class="p-cert"><span><strong>University of Waterloo</strong><br>Bachelor of Software Engineering (BSE)</span><span>2009 – 2015</span></div>
+      </div>
+    </section>
+    <div class="p-foot">Interactive version: pcockwell.github.io/resume · rendered from the same span data as the trace viewer</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   BOOT
+   ════════════════════════════════════════════════════════════════ */
+buildRows(); buildFlame(); layout(); paint(); inspect(ROOT); buildPrint();
+const params=new URLSearchParams(location.search);
+if (params.get('mode')==='flame') setMode('flame');
+if (params.get('sel')) select(params.get('sel'));
+if (params.get('q')) setQuery(params.get('q'));
+if (params.get('z')) { const z=+params.get('z'); setView(FULL.e-12*z,FULL.e); }
+if (!params.has('noreplay')) setTimeout(replay, 250);
+</script>
+</body>
+</html>
