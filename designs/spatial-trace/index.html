@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial trace resume</title>
+<meta name="claude:search" content="An experimental resume website for a DevOps and observability engineer, drawn as a 3D scene: a cursor-reactive field of cubes and a career laid out as a distributed trace you fly through while scrolling. Picking a skill lights up the roles that used it. It prints to a clean two-page PDF with a flat trace waterfall.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a personal site as a lit, spatial poster, still a resume first
+   IDEA a distributed trace: the career is a root trace, each role a span, projects are child spans
+   PICTURE a full-bleed WebGL scene: a node-pool field of cubes that swells under the cursor, then a tunnel of year gates the camera flies through as you scroll
+   COLOUR white ground, ink black, Klein blue for spans and highlights, one coral accent for the live token; night is the same at #0b0c10
+   TYPE Space Grotesk 700 display + Inter text
+   LAYOUT laptop: text column left over a veil, the scene owns the right 60%; phone: scene behind, text on calm panels */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0c10);--ink:light-dark(#0f1115,#eef0f5);--muted:light-dark(#555c6a,#a2a9b8);
+  --blue:light-dark(#2436ff,#8390ff);--coral:light-dark(#ff4f2b,#ff7556);
+  --cube:light-dark(#cdd3e4,#262b3a);--span:light-dark(#c6cbe0,#2b3142);--rule:light-dark(#e2e5ec,#232835);
+  --panel:color-mix(in srgb,var(--bg) 93%,transparent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:22px}
+h3{font-size:21px}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0,var(--bg) 33%,color-mix(in srgb,var(--bg) 70%,transparent) 44%,transparent 60%)}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:12px;z-index:9;background:var(--bg);padding:8px 12px}
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:20px;padding:14px max(4vw,16px) 22px;pointer-events:none;background:linear-gradient(var(--bg) 55%,transparent)}
+.top>*{pointer-events:auto}
+.mark{font:700 17px 'Space Grotesk',sans-serif;text-decoration:none;margin-right:auto}
+.nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--panel);border-radius:999px;padding:4px}
+.nav a{font-size:14px;text-decoration:none;padding:8px 13px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--ink);color:var(--bg)}
+.btn{font:600 14px Inter,sans-serif;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:40px}
+.btn:hover{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{position:relative;z-index:2}
+.band{padding:clamp(56px,9vh,110px) max(5vw,16px)}
+.col{width:min(600px,100%)}
+.hero{min-height:100svh;display:grid;align-content:end;padding-bottom:clamp(40px,10vh,110px)}
+.hero h1{font-size:clamp(56px,8.4vw,124px);line-height:.92;letter-spacing:-.045em}
+.role{font:500 clamp(19px,1.8vw,24px)/1.3 'Space Grotesk',sans-serif;margin:18px 0 0;color:var(--blue)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:0;list-style:none;color:var(--muted)}
+.meta a{text-decoration:none;border-bottom:1px solid var(--rule)}
+.stat{display:flex;align-items:baseline;gap:12px;margin-top:30px}
+.stat b{font:700 64px/1 'Space Grotesk',sans-serif;color:var(--blue);letter-spacing:-.04em}
+.stat span{color:var(--muted);max-width:22em;font-size:15px;line-height:1.4}
+.hint{margin-top:26px;font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.hint i{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none;box-shadow:0 0 0 5px color-mix(in srgb,var(--coral) 22%,transparent)}
+.bio{font-size:18px;line-height:1.6}
+/* waterfall */
+.wf{margin-top:28px;font-size:14px}
+.wf-row{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr);gap:12px;align-items:center;padding:5px 0;border-top:1px solid var(--rule)}
+.wf-row.child .wf-l{padding-left:14px;color:var(--muted)}
+.wf-l{line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-t{position:relative;height:22px}
+.wf-b{position:absolute;top:3px;bottom:3px;border-radius:3px;background:var(--blue);transition:opacity .2s,background .2s}
+.child .wf-b{background:var(--coral);top:6px;bottom:6px}
+.wf-ax{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr);gap:12px;color:var(--muted);font-size:12.5px}
+.wf-ax .wf-t{height:18px}
+.wf-ax span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.wf-note{font-size:13px;color:var(--muted);margin-top:10px}
+/* entries */
+.job{padding:26px 0;border-top:1px solid var(--rule);transition:opacity .25s}
+.job header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.when{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.job .r{color:var(--blue);font-weight:500;margin:4px 0 8px}
+.job ul{margin:0;padding-left:18px}
+.job li{margin:3px 0}
+.job li strong{font-weight:600}
+.dim{opacity:.32}
+.hit{box-shadow:inset 3px 0 0 var(--blue);padding-left:14px}
+/* skills */
+.grp{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 14px;padding:12px 0;border-top:1px solid var(--rule)}
+.grp h3{font:600 14px/1.3 Inter,sans-serif;padding-top:9px;letter-spacing:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:500 14px Inter,sans-serif;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.tag:hover{border-color:var(--ink)}
+.tag[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tag.plain{cursor:default}
+.live{min-height:3.2em;margin:0 0 14px;font-size:15px;color:var(--muted)}
+.live b{color:var(--ink)}
+/* certs */
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
+.cert{display:block;text-decoration:none;border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--panel)}
+.cert:hover{border-color:var(--blue)}
+.cert b{display:block;font-weight:600;line-height:1.3}
+.cert span{font-size:14px;color:var(--muted)}
+.edu{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;border-top:1px solid var(--rule);padding-top:18px}
+footer.band{padding-top:30px;padding-bottom:70px;color:var(--muted);font-size:14px}
+.sample{font-size:13px;color:var(--muted)}
+.prt{display:none}
+.no-gl #scene,.no-gl .veil,.no-gl .hint{display:none}
+@media (max-width:899px){
+  .veil{background:linear-gradient(180deg,transparent 0,transparent 42%,color-mix(in srgb,var(--bg) 70%,transparent) 70%)}
+  .col{background:var(--panel);border-radius:14px;padding:22px 18px;width:100%}
+  .hero .col{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+  .nav{display:none}
+}
+@media (max-width:600px){
+  .wf-row,.wf-ax{grid-template-columns:minmax(0,1fr);gap:2px}
+  .wf-ax>div:first-child{display:none}
+  .wf-l{white-space:normal}
+  .wf{font-size:13px}
+  .grp{grid-template-columns:1fr}
+  .grp h3{padding-top:0}
+  .stat b{font-size:52px}
+  .stat{flex-direction:column;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* ── PRINT: a flat two-page resume; the 3D trace becomes the waterfall ── */
+@media print{
+  @page{size:letter;margin:11mm 13mm}
+  :root{color-scheme:light;--bg:#fff;--ink:#0f1115;--muted:#4b5260;--blue:#2436ff;--coral:#ff4f2b;--rule:#dfe2e9;--panel:#fff}
+  html,body{background:#fff!important;font-size:9.4pt;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #scene,.veil,.top,.hint,.live,.skip,.wf-note,.sample{display:none!important}
+  .band{padding:0 0 10pt}
+  .col{width:100%;background:none!important;padding:0!important}
+  .hero{min-height:0;display:block;padding:0 0 8pt;border-bottom:2pt solid var(--ink);margin-bottom:10pt}
+  .hero .col{display:grid;grid-template-columns:1fr auto;column-gap:18pt}
+  .hero h1{font-size:30pt;letter-spacing:-.03em;grid-column:1}
+  .role{font-size:12pt;margin-top:4pt;grid-column:1}
+  .meta{margin-top:6pt;gap:2pt 14pt;grid-column:1;font-size:9pt}
+  .stat{grid-column:2;grid-row:1/4;margin:0;flex-direction:column;align-items:flex-end;justify-content:center;gap:0}
+  .stat b{font-size:34pt}.stat span{font-size:8pt;text-align:right;max-width:15em}
+  h2{font-size:12.5pt;margin:0 0 5pt;letter-spacing:-.01em;color:var(--blue)}
+  h3{font-size:10.5pt}
+  .bio{font-size:9.6pt}
+  .wf{margin-top:4pt;font-size:8pt}.wf-row{padding:1.5pt 0}.wf-t{height:11pt}.wf-ax .wf-t{height:10pt}.wf-ax{font-size:7.5pt}
+  .wf-row,.wf-ax{grid-template-columns:15em 1fr}
+  .job{padding:6pt 0;break-inside:avoid}
+  .job .r{margin:1pt 0 2pt}
+  .job li{margin:0}
+  .dim{opacity:1!important}.hit{box-shadow:none;padding-left:0}
+  .prt{display:inline}.scr{display:none}
+  main{display:flex;flex-direction:column}
+  #skills{order:1}#certs{order:2}#education{order:3}#experience{order:4;break-before:page}#projects{order:5}
+  #trace p:not(.wf-note){font-size:8.6pt}
+  .grp{padding:2pt 0;grid-template-columns:9em 1fr;border:0}
+  .grp h3{font-size:8.6pt;padding:0}
+  .tags{gap:0}
+  .tag{border:0;padding:0;min-height:0;font-size:9pt;background:none!important;color:var(--ink)!important}
+  .tag:not(:last-child)::after{content:" ·\00a0"; color:var(--muted)}
+  .certs{grid-template-columns:repeat(3,1fr);gap:5pt}
+  .cert{padding:5pt 7pt;border-radius:4pt;border-width:1pt}
+  .cert b{font-size:8.6pt}.cert span{font-size:8pt}
+  .edu{padding-top:4pt}
+  a{text-decoration:none}
+  footer.band{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#summary">Skip to content</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="top">
+  <a class="mark" href="#top">P. Cockwell</a>
+  <nav class="nav" aria-label="Sections"><a href="#trace">Trace</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#certs">Certifications</a></nav>
+  <button class="btn" id="print" type="button">Save as PDF</button>
+</div>
+<main id="top">
+<section class="band hero" data-cam="hero">
+  <div class="col">
+    <h1>Patrick<br>Cockwell</h1>
+    <p class="role">Senior DevOps &amp; Platform Engineer</p>
+    <ul class="meta">
+      <li>Los Angeles, California</li>
+      <li><a href="mailto:pcockwell@gmail.com">pcockwell@gmail.com</a></li>
+      <li><a href="https://github.com/pcockwell">github.com/pcockwell</a></li>
+    </ul>
+    <div class="stat"><b>8+</b><span>years running cloud platforms, GitOps delivery and observability on AWS and GCP</span></div>
+    <p class="hint"><i></i>The field reacts to your cursor. Scroll to fly through the career trace.</p>
+  </div>
+</section>
+
+<section class="band" id="summary" data-cam="summary">
+  <div class="col">
+    <h2><span class="scr">Platforms people can see into</span><span class="prt">Summary</span></h2>
+    <p class="bio">Senior DevOps engineer with a Software Engineering degree from the University of Waterloo. I build cloud infrastructure, delivery pipelines and observability stacks across <strong>AWS</strong>, <strong>GCP</strong>, <strong>Kubernetes</strong> and <strong>Terraform</strong>, and I care most about engineering velocity, reliability and how quickly a team can answer "what just happened?"</p>
+  </div>
+</section>
+
+<section class="band" id="trace" data-cam="trace">
+  <div class="col">
+    <h2>Eight years as one trace</h2>
+    <p>Each role is a span; projects are its child spans. Bars sit at true time scale.</p>
+    <div class="wf" id="wf" role="img" aria-label="Career timeline from 2018 to 2026, roles in blue and projects in coral"></div>
+    <p class="wf-note">The same spans hang in 3D behind this page. Each year is a gate you pass through.</p>
+  </div>
+</section>
+
+<section class="band" id="experience" data-cam="job-nobs">
+  <div class="col">
+    <h2>Experience</h2>
+    <article class="job" data-span="nobs" data-cam="job-nobs">
+      <header><h3>NoBS Tech</h3><span class="when">Dec 2025 – Apr 2026</span></header>
+      <p class="r">Senior Observability Engineer</p>
+      <ul>
+        <li>Enhanced <strong>Datadog</strong> data collection, visibility and alerting across multiple concurrent client engagements</li>
+        <li>Identified and implemented cost-optimisation strategies for Datadog monitoring</li>
+        <li>Introduced AI-assisted development tooling and built custom internal workflows</li>
+      </ul>
+    </article>
+    <article class="job" data-span="rematter" data-cam="job-rematter">
+      <header><h3>ReMatter Inc.</h3><span class="when">Jul 2024 – Aug 2025</span></header>
+      <p class="r">Senior DevOps Engineer</p>
+      <ul>
+        <li>Modernised developer infrastructure by deploying <strong>ArgoCD</strong> for GitOps-based application management</li>
+        <li>Architected the observability platform: <strong>Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet</strong></li>
+        <li>Led a company-wide infrastructure assessment with recommendations across every DevOps domain</li>
+      </ul>
+    </article>
+    <article class="job" data-span="abm" data-cam="job-abm">
+      <header><h3>Activision Blizzard Media</h3><span class="when">Aug 2021 – Jul 2024</span></header>
+      <p class="r">Senior DevOps Engineer</p>
+      <ul>
+        <li>Built and maintained CI/CD pipelines and infrastructure for testing and deployment at scale</li>
+        <li>Standardised infrastructure management using <strong>Terraform</strong> and <strong>Terragrunt</strong></li>
+        <li>Managed distributed compute on <strong>Kubernetes</strong> with <strong>Kustomize</strong>, <strong>Helm</strong> and <strong>ArgoCD</strong></li>
+      </ul>
+    </article>
+    <article class="job" data-span="freefall" data-cam="job-freefall">
+      <header><h3>Freefall Consulting Inc.</h3><span class="when">Jun 2020 – Jul 2021</span></header>
+      <p class="r">Owner, contractor, developer</p>
+      <ul>
+        <li>Contributed to the <strong>edX</strong> open-source platform, the LMS used by MIT, Harvard and others</li>
+        <li>Provisioned and codified client infrastructure as <strong>Terraform</strong> modules</li>
+      </ul>
+    </article>
+    <article class="job" data-span="flyr" data-cam="job-flyr">
+      <header><h3>Flyr Inc.</h3><span class="when">May 2018 – Mar 2020</span></header>
+      <p class="r">Data / DevOps Engineer</p>
+      <ul>
+        <li>Led development of the Flyr ETL data platform, enabling high-throughput ingestion pipelines</li>
+        <li>Redesigned the <strong>GCP</strong> resource architecture in Terraform for on-demand client environments</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="projects" data-cam="projects">
+  <div class="col">
+    <h2><span class="scr">Child spans worth opening</span><span class="prt">Selected projects</span></h2>
+    <article class="job" data-span="claude">
+      <header><h3>Claude Code plugin marketplace</h3><span class="when">Jan – Apr 2026</span></header>
+      <p class="r">Engineering enablement and AI tooling</p>
+      <ul>
+        <li>Set up a private GitHub repository as an internal <strong>Claude Code</strong> plugin marketplace</li>
+        <li>Built Claude Code and Claude Desktop skills and automated workflows for common company tasks</li>
+        <li>Taught engineers and non-technical teammates how to get real work out of AI tooling</li>
+      </ul>
+    </article>
+    <article class="job" data-span="mon">
+      <header><h3>Full-stack monitoring infrastructure</h3><span class="when">Jan – Aug 2025</span></header>
+      <p class="r">Telemetry and alerting</p>
+      <ul>
+        <li>Deployed <strong>Prometheus, Alertmanager, Grafana, Loki, Mimir</strong> and <strong>Tempo</strong></li>
+        <li>Built on-call rotation and alerting from scratch on <strong>AllQuiet</strong></li>
+      </ul>
+    </article>
+    <article class="job" data-span="gitops">
+      <header><h3>Continuous delivery with ArgoCD</h3><span class="when">Nov 2024 – Aug 2025</span></header>
+      <p class="r">GitOps for every environment</p>
+      <ul>
+        <li>Rolled out <strong>ArgoCD</strong> across all environments and operational tooling</li>
+        <li>Standardised Kubernetes manifests, removing configuration drift and duplication</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="skills" data-cam="trace">
+  <div class="col">
+    <h2><span class="scr">Pick a skill, see where it ran</span><span class="prt">Skills</span></h2>
+    <p class="live" id="live" aria-live="polite">Select any skill to light up the spans that used it.</p>
+    <div class="grp"><h3>AWS</h3><div class="tags">EKS EC2 RDS S3 Lambda Route53 IAM</div></div>
+    <div class="grp"><h3>GCP</h3><div class="tags">GKE BigQuery Cloud&nbsp;Storage IAM</div></div>
+    <div class="grp"><h3>IaC and GitOps</h3><div class="tags">Terraform Terragrunt Atlantis Ansible Kubernetes ArgoCD Helm Kustomize</div></div>
+    <div class="grp"><h3>Observability</h3><div class="tags">Datadog OpenTelemetry Prometheus Grafana Loki Mimir Tempo Pyroscope PagerDuty OnCall AllQuiet</div></div>
+    <div class="grp"><h3>AI tools</h3><div class="tags">Claude&nbsp;Code Cursor Notion&nbsp;AI</div></div>
+    <div class="grp"><h3>Languages</h3><div class="tags">Python SQL JavaScript Terraform&nbsp;HCL YAML Bash</div></div>
+    <div class="grp"><h3>Spoken</h3><div class="tags plain-row">English&nbsp;(native) French&nbsp;(fluent) German&nbsp;(basic)</div></div>
+  </div>
+</section>
+
+<section class="band" id="certs" data-cam="certs">
+  <div class="col">
+    <h2>Certifications</h2>
+    <div class="certs">
+      <a class="cert" href="https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"><b>Datadog Fundamentals</b><span>Datadog · Apr 2026</span></a>
+      <a class="cert" href="https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"><b>Datadog APM &amp; Distributed Tracing</b><span>Datadog · Feb 2026</span></a>
+      <a class="cert" href="https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"><b>OpenTelemetry Certified Associate</b><span>CNCF · Mar 2025</span></a>
+      <a class="cert" href="https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"><b>Kubernetes Application Developer</b><span>CNCF CKAD · Jun 2024</span></a>
+      <a class="cert" href="https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"><b>Kubernetes Administrator</b><span>CNCF CKA · Apr 2024</span></a>
+      <a class="cert" href="https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"><b>Terraform Associate</b><span>HashiCorp · Apr 2024</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="education" data-cam="end">
+  <div class="col">
+    <h2>Education</h2>
+    <div class="edu"><div><b>University of Waterloo</b><br>Bachelor of Software Engineering</div><span class="when">2009 – 2015</span></div>
+  </div>
+</section>
+<footer class="band"><div class="col">Design prototype: a spatial-trace take on pcockwell.github.io/resume. Content mirrors the live resume.</div></footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const S=[
+  {id:'flyr',n:'Flyr',a:2018.33,b:2020.21,t:['GCP','GKE','BigQuery','Cloud Storage','Terraform','Terraform HCL','Python','SQL']},
+  {id:'freefall',n:'Freefall Consulting',a:2020.42,b:2021.54,t:['Terraform','Terraform HCL','Python','JavaScript','AWS','EC2','S3']},
+  {id:'abm',n:'Activision Blizzard',a:2021.58,b:2024.54,t:['Terraform','Terraform HCL','Terragrunt','Atlantis','Kubernetes','Kustomize','Helm','ArgoCD','AWS','EKS','EC2','IAM','Bash','YAML']},
+  {id:'rematter',n:'ReMatter',a:2024.5,b:2025.62,t:['ArgoCD','Kubernetes','Grafana','Prometheus','Loki','Mimir','Tempo','AllQuiet','OnCall','Terraform','AWS','EKS','RDS','YAML','Helm']},
+  {id:'gitops',p:'rematter',n:'ArgoCD rollout',a:2024.83,b:2025.62,t:['ArgoCD','Kubernetes','Kustomize','Helm','YAML']},
+  {id:'mon',p:'rematter',n:'Monitoring stack',a:2025.0,b:2025.62,t:['Prometheus','Grafana','Loki','Mimir','Tempo','AllQuiet','OpenTelemetry']},
+  {id:'nobs',n:'NoBS Tech',a:2025.92,b:2026.3,t:['Datadog','OpenTelemetry','Claude Code','Cursor','Python','PagerDuty']},
+  {id:'claude',p:'nobs',n:'Plugin marketplace',a:2026.0,b:2026.3,t:['Claude Code','Cursor','Notion AI']}
+];
+const Y0=2018,Y1=2026.5,pct=y=>((y-Y0)/(Y1-Y0)*100).toFixed(2)+'%';
+const wf=document.getElementById('wf');
+let ax='<div class="wf-ax"><div></div><div class="wf-t">';
+for(let y=2018;y<=2026;y+=2)ax+=`<span style="left:${pct(y)}">${y}</span>`;
+wf.innerHTML=ax+'</div></div>'+S.map(s=>`<div class="wf-row${s.p?' child':''}" data-span="${s.id}"><div class="wf-l">${s.n}</div><div class="wf-t"><i class="wf-b" style="left:${pct(s.a)};width:${pct(Y0+s.b-s.a)}"></i></div></div>`).join('');
+
+/* skill buttons from the plain word lists */
+for(const g of document.querySelectorAll('#skills .tags')){
+  const plain=g.classList.contains('plain-row');
+  const words=g.textContent.trim().split(/[ \n\t|]+/).map(w=>w.replace(/ /g,' '));
+  g.innerHTML=words.map(w=>plain?`<span class="tag plain">${w}</span>`:`<button type="button" class="tag" aria-pressed="false" data-skill="${w}">${w}</button>`).join('');
+}
+const live=document.getElementById('live');
+const tagged=[...document.querySelectorAll('[data-span]')];
+let skill=null,hoverSpan=null,activeSpan=null;
+const setSkill=k=>{
+  skill=k;
+  for(const b of document.querySelectorAll('[data-skill]'))b.setAttribute('aria-pressed',String(b.dataset.skill===k));
+  const hits=k?S.filter(s=>s.t.includes(k)):[];
+  for(const el of tagged){
+    const on=hits.some(s=>s.id===el.dataset.span);
+    el.classList.toggle('dim',!!k&&!on);
+    el.classList.toggle('hit',!!k&&on&&el.classList.contains('job'));
+  }
+  live.innerHTML=!k?'Select any skill to light up the spans that used it.':hits.length?`<b>${k}</b> appears in ${hits.length} span${hits.length>1?'s':''}: ${hits.map(s=>s.n).join(', ')}.`:`<b>${k}</b> is in the toolkit but not tied to a listed role.`;
+  window.__scene&&window.__scene.paint();
+};
+document.getElementById('skills').addEventListener('click',e=>{const b=e.target.closest('[data-skill]');if(b)setSkill(skill===b.dataset.skill?null:b.dataset.skill)});
+for(const el of document.querySelectorAll('article.job')){
+  el.addEventListener('pointerenter',()=>{hoverSpan=el.dataset.span;window.__scene&&window.__scene.paint()});
+  el.addEventListener('pointerleave',()=>{hoverSpan=null;window.__scene&&window.__scene.paint()});
+}
+document.getElementById('print').addEventListener('click',()=>{try{window.print()}catch(e){}});
+
+/* ── the 3D scene ── */
+const canvas=document.getElementById('scene');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let gl=null;
+try{const c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+if(typeof THREE==='undefined'||!gl){document.documentElement.classList.add('no-gl')}else{
+  const T=THREE;
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+  const scene=new T.Scene();
+  scene.fog=new T.Fog(0xffffff,28,105);
+  const cam=new T.PerspectiveCamera(42,1,0.1,400);
+  scene.add(new T.HemisphereLight(0xffffff,0x8a90a2,0.95));
+  const sun=new T.DirectionalLight(0xffffff,0.75);sun.position.set(12,22,9);scene.add(sun);
+
+  /* css colours, resolved through a probe so light-dark() works */
+  const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+  const C={};
+  const readColours=()=>{for(const k of ['bg','ink','blue','coral','cube','span','muted']){probe.style.color=`var(--${k})`;C[k]=new T.Color(getComputedStyle(probe).color)}};
+
+  /* node-pool field */
+  const N=44,SP=1.06,field=new T.InstancedMesh(new T.BoxGeometry(.9,1,.9).translate(0,.5,0),new T.MeshStandardMaterial({roughness:.75,metalness:0}),N*N);
+  scene.add(field);
+  const m4=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3(),col=new T.Color();
+  const cursor=new T.Vector3(999,0,999),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
+  let heat=0;
+  const drawField=t=>{
+    let i=0;
+    for(let x=0;x<N;x++)for(let z=0;z<N;z++,i++){
+      const px=(x-N/2)*SP,pz=(z-N/2)*SP;
+      const dx=px-cursor.x,dz=pz-cursor.z,d=Math.sqrt(dx*dx+dz*dz);
+      const wave=(Math.sin(px*.33+t*.55)*Math.cos(pz*.29+t*.4)+1)*.5;
+      const edge=Math.max(0,1-Math.hypot(px,pz)/(N*SP*.55));
+      const lift=heat*(3.4*Math.exp(-d*d/9)+.55*Math.sin(d*1.15-t*4.2)*Math.exp(-d*.22));
+      const h=Math.max(.08,(.15+wave*1.25)*edge+lift);
+      v.set(px,0,pz);sc.set(1,h,1);m4.compose(v,q,sc);field.setMatrixAt(i,m4);
+      col.copy(C.cube).lerp(C.blue,Math.min(1,Math.max(0,(h-.7)/2.2)));
+      if(lift>1.6)col.lerp(C.coral,Math.min(1,(lift-1.6)/2));
+      field.setColorAt(i,col);
+    }
+    field.instanceMatrix.needsUpdate=true;field.instanceColor.needsUpdate=true;
+  };
+
+  /* the trace: year gates + spans, time runs into the screen */
+  const zOf=y=>-30-(2026.4-y)*12;
+  const lineMat=new T.LineBasicMaterial({transparent:true,opacity:.35});
+  const gates=new T.Group();scene.add(gates);
+  const labels=[];
+  for(let y=2018;y<=2026;y++){
+    const z=zOf(y),g=new T.BufferGeometry().setFromPoints([[-5,-.2],[8,-.2],[8,6.5],[-5,6.5],[-5,-.2]].map(p=>new T.Vector3(p[0],p[1],z)));
+    gates.add(new T.Line(g,lineMat));
+    const c=document.createElement('canvas');c.dataset.y=String(y);c.width=256;c.height=96;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.font='700 72px "Space Grotesk", Inter, sans-serif';x.fillText(String(y),6,74);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));
+    sp.scale.set(2.8,1.05,1);sp.position.set(-3.4,7.3,z);gates.add(sp);labels.push(sp);
+  }
+  const rail=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-1.9,.3,zOf(2018)),new T.Vector3(-1.9,.3,zOf(2026.4))]),lineMat);scene.add(rail);
+  const spans={};
+  for(const s of S){
+    const len=(s.b-s.a)*12,child=!!s.p;
+    const geo=child?new T.BoxGeometry(1.3,.55,len):new T.BoxGeometry(2.4,1.15,len);
+    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.45,metalness:.05,transparent:true}));
+    mesh.position.set(child?2.9:0,child?.55:.9,(zOf(s.a)+zOf(s.b))/2);
+    const edges=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({transparent:true}));
+    mesh.add(edges);scene.add(mesh);
+    if(child){const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(1.2,.9,zOf(s.b)),new T.Vector3(2.25,.55,zOf(s.b))]),lineMat);scene.add(l)}
+    spans[s.id]={s,mesh,edges,zs:zOf(s.b),ze:zOf(s.a)};
+  }
+  const token=new T.Mesh(new T.SphereGeometry(.24,20,14),new T.MeshBasicMaterial());scene.add(token);
+
+  const paint=()=>{
+    scene.background=C.bg;scene.fog.color.copy(C.bg);
+    lineMat.color.copy(C.ink);token.material.color.copy(C.coral);
+    for(const l of labels)l.material.color.copy(C.ink);
+    for(const id in spans){
+      const {s,mesh,edges}=spans[id];
+      const on=skill?s.t.includes(skill):true,hov=(hoverSpan||activeSpan)===id;
+      const base=hov?C.coral:skill&&on?C.blue:(s.p?C.coral:C.blue);
+      mesh.material.color.copy(C.span).lerp(base,hov?1:skill&&on?1:.78);
+      mesh.material.emissive.copy(base).multiplyScalar(hov||(skill&&on)?.35:.05);
+      mesh.material.opacity=skill&&!on?.18:.92;
+      edges.material.color.copy(hov?C.coral:C.ink);edges.material.opacity=skill&&!on?.1:.55;
+    }
+    if(reduce.matches)frame(performance.now(),true);
+  };
+
+  /* camera stations */
+  const V=(x,y,z)=>new T.Vector3(x,y,z);
+  const station=name=>{
+    if(name.startsWith('job-')){const sp=spans[name.slice(4)];return{p:V(7.8,4.2,sp.zs+10),l:V(.4,.8,(sp.zs+sp.ze)/2)}}
+    return({hero:{p:V(15,13.5,22),l:V(-2,0,-3)},summary:{p:V(9,6.5,13),l:V(-1,.5,-2)},trace:{p:V(17,21,-12),l:V(-1,0,-74)},
+      projects:{p:V(11,8,-20),l:V(1.2,.5,-42)},certs:{p:V(.5,33,9),l:V(0,0,0)},end:{p:V(3,3.2,-142),l:V(0,1.2,-20)}})[name]||{p:V(15,13.5,22),l:V(-2,0,-3)};
+  };
+  let target=station('hero');const cur={p:target.p.clone(),l:target.l.clone()};
+  const camEls=[...document.querySelectorAll('[data-cam]')];
+  const pickStation=()=>{
+    const line=innerHeight*.45;let best='hero';
+    for(const el of camEls){const r=el.getBoundingClientRect();if(r.top<line&&r.bottom>0)best=el.dataset.cam}
+    target=station(best);
+    const na=best.startsWith('job-')?best.slice(4):null;if(na!==activeSpan){activeSpan=na;paint()}
+    if(reduce.matches){cur.p.copy(target.p);cur.l.copy(target.l);frame(performance.now(),true)}
+  };
+  addEventListener('scroll',()=>requestAnimationFrame(pickStation),{passive:true});
+
+  const ndc=new T.Vector2();
+  addEventListener('pointermove',e=>{
+    ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+    ray.setFromCamera(ndc,cam);
+    if(ray.ray.intersectPlane(plane,v)){cursor.copy(v);if(!reduce.matches)heat=Math.min(1,heat+.08)}
+  },{passive:true});
+
+  const resize=()=>{
+    const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+    if(w>=900)cam.setViewOffset(w,h,-w*.2,0,w,h);else cam.clearViewOffset();
+    cam.updateProjectionMatrix();if(reduce.matches)frame(performance.now(),true);
+  };
+  addEventListener('resize',resize);
+
+  let last=performance.now(),run=true;
+  const frame=(now,once)=>{
+    const dt=Math.min(.05,(now-last)/1000);last=now;const t=reduce.matches?0:now/1000;
+    if(!once){const k=1-Math.exp(-dt*2.1);cur.p.lerp(target.p,k);cur.l.lerp(target.l,k);heat*=Math.exp(-dt*.6)}
+    cam.position.copy(cur.p);cam.lookAt(cur.l);
+    const dist=cur.p.distanceTo(cur.l);scene.fog.near=dist*.55;scene.fog.far=dist+70;
+    drawField(t);
+    const tp=(t*.06)%1;token.position.set(-1.9,.3,zOf(2018)+(zOf(2026.4)-zOf(2018))*tp);
+    renderer.render(scene,cam);
+  };
+  const loop=now=>{if(!run)return;frame(now);requestAnimationFrame(loop)};
+  const start=()=>{readColours();paint();resize();pickStation();cur.p.copy(target.p);cur.l.copy(target.l);
+    if(reduce.matches)frame(performance.now(),true);else{run=true;requestAnimationFrame(loop)}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)run=false;else if(!reduce.matches&&!run){run=true;last=performance.now();requestAnimationFrame(loop)}});
+  const retheme=()=>{readColours();paint()};
+  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+  reduce.addEventListener('change',()=>{run=false;start()});
+  window.__scene={paint};
+  start();
+  if(document.fonts)document.fonts.ready.then(()=>{for(const sp of labels){const c=sp.material.map.image,x=c.getContext('2d');x.clearRect(0,0,256,96);x.fillStyle='#fff';x.font='700 72px "Space Grotesk", Inter, sans-serif';x.fillText(c.dataset.y||'',6,74);sp.material.map.needsUpdate=true;}}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
