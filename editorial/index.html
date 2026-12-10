@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell — Platform, Issue 08</title>
+<meta name="claude:search" content="A résumé designed as an issue of a print magazine called Platform, with a masthead cover, a halftone cover numeral that reacts to the pointer, a contents page, feature spreads for each job, a sideways gallery of project field notes, and a back-of-book index that traces each skill through the issue. It prints to a two-page Letter PDF styled like a magazine reprint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE   confident, witty, art-directed: a quarterly about infrastructure whose cover star is the reader's next hire
+   IDEA    the résumé behaves like one issue of a print magazine: masthead, contents, features, field notes, index, colophon
+   PICTURE a halftone "08" (issue number = years in the field) printed in signal ink; the pointer is a loupe that swells the dots
+   COLOUR  white stock + ink black dominant, cobalt for the index band, signal red-orange as the one sharp accent
+   TYPE    Fraunces (display + text, optical sizes), Archivo condensed for kickers and furniture, JetBrains Mono for dates only
+   LAYOUT  12-col magazine grid, alternating feature spreads, one pinned sideways gallery, prints as a 2-page Letter reprint */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbf9,#121110);--ink:light-dark(#121212,#eeebe5);--soft:light-dark(#55534f,#a9a49b);
+  --rule:light-dark(#121212,#eeebe5);--hair:light-dark(#d9d6cf,#34312d);
+  --sig:light-dark(#ff3d14,#ff5a33);--cob:light-dark(#1e3ae6,#2a3fd0);--cobInk:#f4f2ff;--tint:light-dark(#fff1ea,#2a1a14);
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;--cond:"Archivo","Arial Narrow",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--serif);font-variation-settings:"opsz" 14;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.k{font:700 13px/1.1 var(--cond);font-stretch:72%;letter-spacing:.04em;text-transform:uppercase}
+.d{font:400 13px/1.2 var(--mono);color:var(--soft);white-space:nowrap}
+h1,h2,h3{font-family:var(--serif);font-weight:800;margin:0;text-wrap:balance}
+
+/* ── running head ── */
+.run{position:fixed;inset:0 0 auto;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);transform:translateY(-101%);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.run.on{transform:none}
+.run .wrap{display:flex;align-items:center;gap:18px;height:52px}
+.run b{font:900 22px/1 var(--serif);font-variation-settings:"opsz" 144,"WONK" 1;letter-spacing:-.02em}
+.run nav{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;flex:1}
+.run nav a{text-decoration:none;color:var(--soft);flex:none;padding:6px 0}
+.run nav a.cur{color:var(--ink);box-shadow:inset 0 -2px var(--sig)}
+.run .fo{font:600 13px var(--mono);white-space:nowrap}
+.bar{position:absolute;left:0;bottom:-1px;height:3px;background:var(--sig);width:calc(var(--p,0)*100%)}
+.prt{font:700 13px var(--cond);font-stretch:80%;text-transform:uppercase;letter-spacing:.04em;background:var(--ink);color:var(--bg);border:0;padding:0 14px;min-height:36px;border-radius:2px;cursor:pointer}
+.prt:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+
+/* ── cover ── */
+.cover{min-height:100svh;display:grid;grid-template-rows:auto auto 1fr auto;padding-top:18px;padding-bottom:22px}
+.mast{font:900 clamp(60px,var(--fit,17vw),400px)/.8 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 0,"WONK" 1;letter-spacing:-.055em;margin:0 0 0 -.04em;white-space:nowrap}
+.mast span{display:inline-block;animation:drop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*55ms)}
+.mast .o{color:var(--sig)}
+@keyframes drop{from{transform:translateY(40%);opacity:0;filter:blur(6px)}}
+.strap{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:space-between;border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;margin-top:10px}
+.cbody{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px;padding-top:22px;align-items:stretch}
+.lines{display:flex;flex-direction:column;gap:22px;justify-content:center}
+.lines a{text-decoration:none;display:block;border-top:1px solid var(--hair);padding-top:12px}
+.lines a:hover h3{text-decoration:underline;text-decoration-color:var(--sig);text-decoration-thickness:2px}
+.lines .k{color:var(--sig)}
+.lines h3{font-size:22px;line-height:1.12;font-weight:600;font-variation-settings:"opsz" 48;margin-top:6px}
+.lines p{margin:4px 0 0;font-size:15px;color:var(--soft)}
+.art{position:relative;min-height:340px}
+.art canvas{position:absolute;inset:0 0 26px;width:100%;height:calc(100% - 26px);touch-action:pan-y;cursor:crosshair}
+.art figcaption{position:absolute;right:0;bottom:0;font:italic 400 14px var(--serif);color:var(--soft)}
+.who{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;border-top:3px solid var(--rule);padding-top:14px}
+.who h1{font:italic 300 clamp(44px,7.6vw,104px)/.92 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 100;letter-spacing:-.035em}
+.who h1 b{font-weight:800;font-style:normal;font-variation-settings:"opsz" 144,"SOFT" 0,"WONK" 1}
+.who .role{font:600 clamp(16px,2vw,22px)/1.2 var(--cond);font-stretch:68%;text-transform:uppercase;letter-spacing:.03em;text-align:right}
+.who .role span{display:block;font:400 14px var(--mono);text-transform:none;letter-spacing:0;color:var(--soft);margin-top:6px}
+
+/* ── sections ── */
+.sec{padding:clamp(56px,9vw,120px) 0;border-top:1px solid var(--rule);position:relative}
+.shead{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:baseline;margin-bottom:clamp(28px,4vw,52px)}
+.shead .no{font:900 clamp(40px,6vw,76px)/.8 var(--serif);font-variation-settings:"opsz" 144;color:var(--sig)}
+.shead h2{font-size:clamp(32px,4.4vw,52px);line-height:1.02;letter-spacing:-.02em}
+.shead .d{align-self:end;white-space:normal;max-width:34ch;text-align:right}
+
+/* contents */
+.toc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid var(--rule)}
+.toc a{text-decoration:none;padding:16px 18px 22px 0;border-bottom:1px solid var(--hair);display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+.toc a:hover .n{color:var(--sig)}
+.toc .n{font:800 44px/.9 var(--serif);font-variation-settings:"opsz" 144;grid-row:span 2;transition:color .2s}
+.toc .t{font-weight:600;font-size:19px;line-height:1.15}
+.toc .s{font-size:14px;color:var(--soft);line-height:1.35}
+
+/* letter */
+.letter{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,5vw,72px)}
+.lede{font-size:clamp(20px,2.2vw,25px);line-height:1.45;font-variation-settings:"opsz" 36;margin:0}
+.lede::first-letter{float:left;font:900 5.1em/.78 var(--serif);font-variation-settings:"opsz" 144,"WONK" 1;color:var(--sig);margin:.06em .1em 0 -.04em}
+.sig{font:italic 400 18px var(--serif);margin-top:18px}
+.pq{margin:0;border-top:3px solid var(--sig);padding-top:16px;font:italic 500 clamp(26px,3vw,36px)/1.12 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 100;letter-spacing:-.01em}
+.pq::before{content:"“";display:block;font:900 96px/.6 var(--serif);color:var(--sig);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(36px,5vw,64px);border-top:1px solid var(--rule)}
+.stats div{padding:14px 12px 0 0;border-right:1px solid var(--hair)}
+.stats div:last-child{border:0}
+.stats b{display:block;font:800 clamp(48px,7vw,92px)/.9 var(--serif);font-variation-settings:"opsz" 144;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stats span{font-size:15px;color:var(--soft)}
+
+/* features */
+.feat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;padding:clamp(40px,6vw,80px) 0;border-top:1px solid var(--hair)}
+.feat:first-of-type{border-top:0;padding-top:0}
+.feat .yr{grid-column:1/6;font:900 clamp(84px,14vw,190px)/.78 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 0;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.feat .yr i{font-style:normal;color:var(--sig);-webkit-text-stroke:0}
+.feat .txt{grid-column:6/13}
+.feat:nth-of-type(even) .yr{grid-column:8/13;grid-row:1;text-align:right}
+.feat:nth-of-type(even) .txt{grid-column:1/8;grid-row:1}
+.feat .meta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:14px}
+.feat .meta .k{color:var(--sig);font-size:15px}
+.feat h3{font-size:clamp(32px,4.2vw,50px);line-height:1.03;letter-spacing:-.025em}
+.feat .deck{font:italic 400 clamp(18px,1.8vw,21px)/1.4 var(--serif);color:var(--soft);margin:12px 0 18px}
+.feat ul{margin:0;padding:0;list-style:none;columns:2 260px;column-gap:28px;column-rule:1px solid var(--hair)}
+.feat li{break-inside:avoid;margin:0 0 12px;padding-left:18px;position:relative;font-size:16px}
+.feat li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;background:var(--sig)}
+
+/* field notes: pinned sideways gallery */
+.pin{height:280vh;border-top:1px solid var(--rule)}
+.pin .stick{position:sticky;top:52px;height:calc(100svh - 52px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.track{display:flex;gap:28px;padding:0 max(4vw,16px);will-change:transform}
+.card{flex:none;width:min(560px,78vw);border:1.5px solid var(--rule);background:var(--bg);padding:26px 26px 22px;display:flex;flex-direction:column;gap:12px;min-height:min(60svh,440px)}
+.card:nth-child(2){background:var(--tint)}
+.card .num{font:900 120px/.75 var(--serif);font-variation-settings:"opsz" 144;color:var(--sig);letter-spacing:-.05em}
+.card h3{font-size:30px;line-height:1.05}
+.card p{margin:0;color:var(--soft);font-style:italic}
+.card ul{margin:auto 0 0;padding:12px 0 0;border-top:1px solid var(--hair);list-style:none;font-size:15px}
+.card li{margin-bottom:6px}
+.card.intro{border:0;background:none;justify-content:center;width:min(420px,80vw)}
+.card.intro h2{font-size:clamp(40px,5vw,64px);line-height:.98;letter-spacing:-.03em}
+.hint{font-size:14px;color:var(--soft)}
+
+/* index (cobalt band) */
+.ix{background:var(--cob);color:var(--cobInk);border-top:0}
+.ix .shead .no{color:#ffb39e}
+.ix .d,.ix .s{color:#c8cdfa}
+.ixg{columns:4 220px;column-gap:32px;column-rule:1px solid #4d63ee}
+.grp{break-inside:avoid;margin-bottom:18px}
+.grp>b{display:block;font:900 54px/.9 var(--serif);font-variation-settings:"opsz" 144,"WONK" 1;color:#ffb39e}
+.ie{display:flex;align-items:baseline;gap:6px;width:100%;background:none;border:0;color:inherit;font:400 16px/1.25 var(--serif);text-align:left;padding:5px 0;cursor:pointer;min-height:32px}
+.ie .lead{flex:1;border-bottom:1.5px dotted #7f8ff2;transform:translateY(-3px)}
+.ie .rf{font:400 13px var(--mono);white-space:nowrap}
+.ie em{font-size:13px;color:#c8cdfa}
+.ie em.pc{display:none}
+.ie:hover,.ie[aria-pressed=true]{color:#fff}
+.ie[aria-pressed=true] .nm{background:var(--sig);box-shadow:0 0 0 3px var(--sig)}
+.t{text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;cursor:pointer;transition:background .25s,color .25s}
+.t:hover{text-decoration-color:var(--sig)}
+.t.lit{background:var(--sig);color:#fff;text-decoration:none;box-shadow:0 0 0 2px var(--sig)}
+.t.now{outline:3px solid var(--ink);outline-offset:3px}
+.chip{position:fixed;left:50%;bottom:18px;z-index:30;transform:translate(-50%,160%);transition:transform .35s cubic-bezier(.2,.7,.2,1);background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;border-radius:999px;box-shadow:0 10px 30px #0004;max-width:calc(100vw - 24px)}
+.chip.on{transform:translate(-50%,0)}
+.chip span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip button{background:none;border:0;color:inherit;width:44px;height:44px;border-radius:50%;font:600 18px var(--cond);cursor:pointer}
+.chip button:hover{background:color-mix(in srgb,var(--bg) 18%,transparent)}
+
+/* credentials + colophon */
+.creds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid var(--rule)}
+.cr{padding:16px 18px 20px 0;border-bottom:1px solid var(--hair);display:grid;grid-template-columns:56px 1fr;gap:4px 14px;text-decoration:none}
+.cr .seal{grid-row:span 3;width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font:800 13px/1 var(--cond);font-stretch:70%;text-transform:uppercase;text-align:center;position:relative}
+.cr .seal::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px dashed var(--sig)}
+.cr:hover .seal{background:var(--sig);color:#fff;border-color:var(--sig)}
+.cr b{font-weight:600;font-size:17px;line-height:1.2}
+.colo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:end}
+.colo .big{font:italic 300 clamp(40px,6vw,80px)/.95 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 100;letter-spacing:-.03em;margin:0}
+.colo dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0;border-top:3px solid var(--rule);padding-top:14px}
+.colo dt{color:var(--sig)}
+.colo dd{margin:0}
+.foot{padding:22px 0 40px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+
+/* reveal motion */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*90ms)}
+.rv.in{opacity:1;transform:none}
+.ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em;vertical-align:top}
+.ln>span{display:inline-block;transform:translateY(105%);transition:transform 1s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*70ms)}
+.in .ln>span,.ln.in>span{transform:none}
+@supports (animation-timeline:view()){
+  .feat .yr{animation:drift linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+  @keyframes drift{from{translate:0 60px}to{translate:0 -60px}}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before{animation:none!important;transition:none!important}
+  .rv,.ln>span{opacity:1;transform:none}
+}
+
+/* narrow */
+@media (max-width:900px){
+  .cbody,.letter,.colo{grid-template-columns:minmax(0,1fr)}
+  .art{min-height:300px;order:-1}
+  .toc{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .creds{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .run nav{display:none}
+  .run .wrap{justify-content:space-between}
+}
+@media (max-width:700px){
+  .pin{height:auto}
+  .pin .stick{position:static;height:auto;padding:56px 0}
+  .track{overflow-x:auto;scroll-snap-type:x mandatory;transform:none!important;padding-bottom:12px}
+  .card{scroll-snap-align:start;min-height:420px}
+  .feat .yr,.feat:nth-of-type(even) .yr{grid-column:1/-1;text-align:left;margin-bottom:16px}
+  .feat .txt,.feat:nth-of-type(even) .txt{grid-column:1/-1;grid-row:auto}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats div:nth-child(2){border:0}
+  .shead{grid-template-columns:auto 1fr}.shead .d{grid-column:1/-1;text-align:left;max-width:none}
+}
+@media (max-width:600px){
+  .toc,.creds{grid-template-columns:minmax(0,1fr)}
+  .who .role{text-align:left}
+  .prt{display:none}
+}
+
+/* ════════ PRINT: a two-page Letter "reprint" ════════ */
+@page{size:letter;margin:15mm 14mm 14mm;
+  @top-left{content:"PLATFORM · Issue Nº 08 · Reprint";font:700 7pt "Archivo",sans-serif;font-stretch:75%;letter-spacing:.06em;color:#121212}
+  @top-right{content:"Patrick Cockwell — Senior DevOps & Platform Engineer";font:italic 400 8pt "Fraunces",serif;color:#55534f}
+  @bottom-left{content:"pcockwell.github.io/resume";font:400 7pt "JetBrains Mono",monospace;color:#55534f}
+  @bottom-right{content:counter(page) " / " counter(pages);font:800 9pt "Fraunces",serif;color:#ff3d14}}
+@page :first{@top-left{content:none}@top-right{content:none}}
+.only-print{display:none}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--ink:#121212;--soft:#4a4844;--hair:#cfccc4;--rule:#121212}
+  html,body{background:#fff;font-size:8.6pt;line-height:1.38;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .run,.chip,.art,.lines,.toc-sec,.hint,.pin .intro,.prt,.foot,.stats,.shead .d{display:none!important}
+  .only-print{display:block}
+  .wrap{padding:0;max-width:none}
+  .rv,.ln>span{opacity:1!important;transform:none!important;transition:none!important}
+  .mast span{animation:none}
+  .feat .yr{animation:none!important;translate:none!important}
+  .cover{min-height:0;display:block;padding:0;position:relative}
+  .pcon{position:absolute;right:0;top:2pt;text-align:right;font:400 8pt/1.45 "JetBrains Mono",monospace;font-style:normal;border-right:2pt solid #ff3d14;padding-right:8pt}
+  .card ul{margin-top:0}
+  .feat li{font-size:8.8pt!important}
+  .feat .deck{font-size:9pt!important}
+  .lede{font-size:10.4pt!important}
+  .mast{font-size:58pt;letter-spacing:-.05em}
+  .strap{margin-top:4pt;padding:3pt 0;border-top-width:2pt}
+  .strap .k{font-size:6.8pt}
+  .cbody{display:none}
+  .who{border-top:0;padding-top:8pt;align-items:flex-end}
+  .who h1{font-size:34pt}
+  .who .role{font-size:10pt}
+  .who .role span{font-size:7.5pt}
+  .sec{padding:9pt 0 0;border-top:1.5pt solid #121212;break-inside:auto}
+  .shead{margin-bottom:6pt;grid-template-columns:auto 1fr;gap:8pt}
+  .shead .no{font-size:18pt}
+  .shead h2{font-size:15pt}
+  .letter{grid-template-columns:7fr 4fr;gap:16pt}
+  .lede{font-size:10pt;line-height:1.42}
+  .lede::first-letter{font-size:3.9em}
+  .sig{display:none}
+  .pq{font-size:13pt;border-top-width:2pt;padding-top:6pt}
+  .pq::before{font-size:34pt;margin:0}
+  .feats{display:grid;grid-template-columns:1fr 1fr;gap:0 16pt}
+  .feat,.feat:nth-of-type(even){display:block;padding:7pt 0;border-top:.75pt solid var(--hair);break-inside:avoid}
+  .feat:first-of-type{border-top:.75pt solid var(--hair);padding-top:7pt}
+  .feat:last-of-type{grid-column:1/-1}
+  .feat .yr{display:none}
+  .feat .meta{padding-bottom:2pt;margin-bottom:4pt;border-bottom-width:.75pt}
+  .feat .meta .k{font-size:8.5pt}
+  .d{font-size:7pt}
+  .feat h3{font-size:13pt}
+  .feat .deck{font-size:8.6pt;margin:2pt 0 4pt}
+  .feat ul{columns:1}
+  .feat:last-of-type ul{columns:2;column-gap:16pt}
+  .feat li{font-size:8.4pt;margin-bottom:2pt;padding-left:9pt}
+  .feat li::before{width:4pt;height:4pt;top:.5em}
+  .t{text-decoration:none}
+  .p2{break-before:page}
+  .pin{height:auto}
+  .pin .stick{position:static;height:auto;overflow:visible;display:block}
+  .track{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt;padding:0;transform:none!important}
+  .card,.card:nth-child(2){width:auto;min-height:0;padding:8pt;gap:4pt;border-width:1pt;background:#fff}
+  .card .num{font-size:30pt}
+  .card h3{font-size:11.5pt}
+  .card p{font-size:8.4pt}
+  .card ul{font-size:8pt;padding-top:4pt}
+  .card li{margin-bottom:2pt}
+  .ix{background:#fff;color:#121212}
+  .ix .shead .no{color:#ff3d14}
+  .ixg{columns:4;column-gap:14pt;column-rule:.75pt solid #cfccc4}
+  .grp{margin-bottom:5pt}
+  .grp>b{font-size:16pt;color:#1e3ae6}
+  .ie{font-size:8.4pt;padding:0;min-height:0;color:#121212}
+  .ie .lead{border-color:#9c9a94;transform:translateY(-2pt)}
+  .ie .rf{display:none}
+  .ie em{display:none}
+  .ie em.pc{display:inline;color:#4a4844;font-size:7.4pt}
+  .ie[disabled]{opacity:1}
+  .creds{grid-template-columns:repeat(3,1fr);border-top-width:1.5pt}
+  .cr{padding:6pt 8pt 6pt 0;grid-template-columns:24pt 1fr;gap:1pt 8pt}
+  .cr .seal{width:24pt;height:24pt;font-size:5.6pt;border-width:.75pt}
+  .cr .seal::after{inset:2pt}
+  .cr b{font-size:8.6pt}
+  .colo{grid-template-columns:5fr 7fr;gap:16pt}
+  .colo .big{font-size:22pt}
+  .colo dl{font-size:8.4pt;gap:2pt 12pt;padding-top:6pt;border-top-width:1.5pt}
+}
+</style>
+</head>
+<body>
+<header class="run" id="run"><div class="wrap">
+  <b>Platform</b>
+  <nav id="nav" aria-label="Sections"></nav>
+  <span class="fo" id="fo">p. 01</span>
+  <button class="prt" id="prt" type="button">Print this issue</button>
+</div><div class="bar" id="bar"></div></header>
+
+<main>
+<section class="cover wrap" id="cover" data-folio="01" data-name="Cover">
+  <h2 class="mast" aria-label="Platform"><span style="--i:0">P</span><span style="--i:1">l</span><span style="--i:2">a</span><span style="--i:3">t</span><span style="--i:4">f</span><span class="o" style="--i:5">o</span><span style="--i:6">r</span><span style="--i:7">m</span></h2>
+  <address class="pcon only-print">pcockwell@gmail.com<br>+1 805 588 3391<br>Los Angeles, California<br>pcockwell.github.io/resume</address>
+  <div class="strap"><span class="k">Issue Nº 08 — eight years in production</span><span class="k">The infrastructure quarterly</span><span class="k">Los Angeles · Winter 2026</span></div>
+  <div class="cbody">
+    <div class="lines" id="lines"></div>
+    <figure class="art" style="margin:0"><canvas id="ht" aria-label="Halftone illustration of the issue number 08"></canvas><figcaption>Cover: Nº 08, printed in signal ink. Move across it.</figcaption></figure>
+  </div>
+  <div class="who">
+    <h1><b>Patrick</b> Cockwell</h1>
+    <div class="role">Senior DevOps &amp; Platform Engineer<span>AWS · GCP · Kubernetes · Terraform</span></div>
+  </div>
+</section>
+
+<section class="sec toc-sec" id="contents" data-folio="02" data-name="Contents"><div class="wrap">
+  <div class="shead"><span class="no">02</span><h2>In this issue</h2><span class="d">Sample content drawn from the current résumé; headlines are editorial mock-ups.</span></div>
+  <div class="toc" id="toc"></div>
+</div></section>
+
+<section class="sec" id="letter" data-folio="03" data-name="Letter"><div class="wrap">
+  <div class="shead"><span class="no">03</span><h2 class="rv">From the engineer’s desk</h2></div>
+  <div class="letter">
+    <div class="rv"><p class="lede copy" id="lede"></p><p class="sig">— Patrick, Los Angeles</p></div>
+    <blockquote class="pq rv" style="--i:2">Engineering velocity, platform reliability and observability maturity, in every organization I join.</blockquote>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></section>
+
+<section class="sec" id="features" data-folio="04" data-name="Features"><div class="wrap">
+  <div class="shead"><span class="no">04</span><h2 class="rv">Features: five tours of duty</h2><span class="d">Most recent first</span></div>
+  <div class="feats" id="feats"></div>
+</div></section>
+
+<div class="p2"></div>
+<section class="pin" id="notes" data-folio="09" data-name="Field notes"><div class="stick">
+  <div class="wrap only-print"><div class="shead"><span class="no">09</span><h2>Field notes: three projects</h2></div></div>
+  <div class="track" id="track"></div>
+</div></section>
+
+<section class="sec ix" id="index" data-folio="10" data-name="Index"><div class="wrap">
+  <div class="shead"><span class="no">10</span><h2 class="rv">Index of tools &amp; techniques</h2><span class="d">Select a term to follow it through the issue</span></div>
+  <div class="ixg" id="ixg"></div>
+</div></section>
+
+<section class="sec" id="creds" data-folio="11" data-name="Credentials"><div class="wrap">
+  <div class="shead"><span class="no">11</span><h2 class="rv">Credentials</h2><span class="d">Verified on Credly</span></div>
+  <div class="creds" id="crl"></div>
+</div></section>
+
+<section class="sec" id="colophon" data-folio="12" data-name="Colophon"><div class="wrap colo">
+  <p class="big rv">Set in Fraunces &amp; Archivo. Shipped with Terraform.</p>
+  <dl class="rv" style="--i:1">
+    <dt class="k">Education</dt><dd>University of Waterloo — Bachelor of Software Engineering, 2009–2015</dd>
+    <dt class="k">Based</dt><dd>Los Angeles, California</dd>
+    <dt class="k">Write</dt><dd><a href="mailto:pcockwell@gmail.com">pcockwell@gmail.com</a></dd>
+    <dt class="k">Call</dt><dd>+1 805 588 3391</dd>
+    <dt class="k">Speaks</dt><dd>English (native) · French (fluent) · German (basic)</dd>
+  </dl>
+</div></section>
+<footer class="wrap foot"><span>Platform is a design study for pcockwell.github.io/resume.</span><span>Print it: the issue reflows into a two-page reprint.</span></footer>
+</main>
+
+<div class="chip" id="chip" role="status" aria-live="polite"><span id="chipT"></span><button id="cPrev" aria-label="Previous mention" type="button">←</button><button id="cNext" aria-label="Next mention" type="button">→</button><button id="cX" aria-label="Stop following" type="button">✕</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const skills={Cloud:["AWS","EKS","EC2","RDS","S3","Lambda","Route53","IAM","GCP","GKE","BigQuery","Cloud Storage"],
+ "IaC & GitOps":["Terraform","Terragrunt","Atlantis","Ansible","Kubernetes","ArgoCD","Helm","Kustomize"],
+ "AI tools":["Claude Code","Cursor","Notion AI"],
+ Observability:["Datadog","OpenTelemetry","Prometheus","Grafana","Loki","Mimir","Tempo","Pyroscope","PagerDuty","OnCall","AllQuiet","Alertmanager"],
+ Languages:["Python","SQL","JavaScript","Terraform HCL","YAML","Bash"]};
+const jobs=[
+ {co:"NoBS Tech",role:"Senior Observability Engineer",from:"Dec 2025",to:"Apr 2026",yr:["25","26"],
+  h:"Making Datadog earn its keep",deck:"Several client engagements at once, one brief: sharper signal, smaller bill.",
+  b:["Enhanced Datadog data collection, visibility and alerting across multiple concurrent client engagements","Identified and implemented cost-optimization strategies for Datadog monitoring","Introduced AI-assisted development tooling with Claude Code and built custom internal workflows"]},
+ {co:"ReMatter Inc.",role:"Senior DevOps Engineer",from:"Jul 2024",to:"Aug 2025",yr:["24","25"],
+  h:"GitOps, from the ground up",deck:"A company-wide assessment, then the platform to answer it.",
+  b:["Modernized developer infrastructure by deploying ArgoCD for GitOps-based application management","Architected the observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager and AllQuiet","Led a company-wide infrastructure assessment with strategic recommendations across every DevOps domain"]},
+ {co:"Activision Blizzard Media",role:"Senior DevOps Engineer",from:"Aug 2021",to:"Jul 2024",yr:["21","24"],
+  h:"Pipelines at entertainment scale",deck:"Three years keeping the build green and the clusters honest.",
+  b:["Built and maintained CI/CD pipelines and infrastructure for code testing and deployment at scale","Standardized infrastructure management using Terraform and Terragrunt","Managed distributed compute on Kubernetes using Kustomize, Helm and ArgoCD"]},
+ {co:"Freefall Consulting Inc.",role:"Owner · Contractor · Developer",from:"Jun 2020",to:"Jul 2021",yr:["20","21"],
+  h:"Open source, and infrastructure as modules",deck:"Running a one-person shop for a year of client work.",
+  b:["Contributed to the edX open-source platform, the LMS used by MIT, Harvard and others","Provisioned and codified client infrastructure architectures as Terraform modules"]},
+ {co:"Flyr Inc.",role:"Data / DevOps Engineer",from:"May 2018",to:"Mar 2020",yr:["18","20"],
+  h:"Building the data runway",deck:"Where it started: pipelines, GCP and on-demand environments.",
+  b:["Led development of the Flyr ETL data platform, enabling high-throughput ingestion pipelines with Python and BigQuery","Redesigned the GCP resource architecture in Terraform, enabling on-demand client environment provisioning"]}];
+const projects=[
+ {h:"Claude Code plugin marketplace & skills",when:"Jan – Apr 2026",d:"Engineering enablement & AI tooling",
+  b:["Configured a private GitHub repository as an internal Claude Code plugin marketplace","Built AI-enabled Claude Code skills and automated workflows for common company use cases","Taught engineers and non-technical teammates alike to harness AI tooling"]},
+ {h:"Full-stack monitoring infrastructure",when:"Jan – Aug 2025",d:"Comprehensive telemetry & alerting",
+  b:["Deployed Prometheus, Alertmanager, Grafana, Loki, Mimir and Tempo","Built the on-call rotation and alerting from scratch on AllQuiet","Ran observability enablement sessions for engineers and stakeholders"]},
+ {h:"Continuous delivery via GitOps & ArgoCD",when:"Nov 2024 – Aug 2025",d:"Rapid, consistent Kubernetes deployments",
+  b:["Rolled out ArgoCD for continuous delivery across all environments and operational tooling","Refactored and standardized Kubernetes manifests with Kustomize and Helm, eliminating configuration drift"]}];
+const certs=[
+ ["Datadog Certified: Fundamentals","Apr 2026","DD","https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"],
+ ["Datadog Certified: APM & Distributed Tracing","Feb 2026","APM","https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"],
+ ["CNCF OpenTelemetry Certified Associate","Mar 2025","OTCA","https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"],
+ ["HashiCorp Certified: Terraform Associate","Apr 2024","TF","https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"],
+ ["CNCF Certified Kubernetes Administrator","Apr 2024","CKA","https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"],
+ ["CNCF Certified Kubernetes Application Developer","Jun 2024","CKAD","https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"]];
+const lede="Senior DevOps engineer with a Bachelor of Software Engineering from the University of Waterloo. I specialize in cloud infrastructure, developer enablement and automated tooling, with deep expertise across AWS, GCP, Kubernetes and Terraform, and lately in observability with Datadog, OpenTelemetry and the Grafana stack.";
+
+/* term linking: every skill mentioned in copy becomes a cross-reference */
+const terms=Object.values(skills).flat().filter(t=>t.length>2||t==="S3").sort((a,b)=>b.length-a.length);
+const key=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+const re=new RegExp("\\b("+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g");
+const x=s=>esc(s).replace(re,m=>`<span class="t" data-t="${key(m)}" tabindex="0" role="button">${m}</span>`);
+const lines=s=>s.split(/\s+/).map((w,i)=>`<span class="ln" style="display:inline-block"><span style="--i:${i}">${esc(w)}</span></span>`).join(" ");
+
+$("#lede").innerHTML=x(lede);
+$("#feats").innerHTML=jobs.map((j,i)=>`<article class="feat rv" id="f${i}" data-folio="0${4+i}" data-name="${esc(j.co)}">
+ <div class="yr" aria-hidden="true">${j.yr[0]}<i>/</i>${j.yr[1]}</div>
+ <div class="txt"><div class="meta"><span class="k">${esc(j.co)}</span><span>${esc(j.role)}</span><span class="d">${j.from} – ${j.to}</span></div>
+ <h3>${lines(j.h)}</h3><p class="deck">${esc(j.deck)}</p><ul class="copy">${j.b.map(b=>`<li>${x(b)}</li>`).join("")}</ul></div></article>`).join("");
+$("#track").innerHTML=`<div class="card intro"><span class="no k" style="color:var(--sig)">p. 09</span><h2>Field notes: three projects</h2><p class="hint">Keep scrolling, the pages turn sideways.</p></div>`+
+ projects.map((p,i)=>`<article class="card"><span class="num">${i+1}</span><span class="d">${p.when}</span><h3>${esc(p.h)}</h3><p>${esc(p.d)}</p><ul class="copy">${p.b.map(b=>`<li>${x(b)}</li>`).join("")}</ul></article>`).join("");
+$("#crl").innerHTML=certs.map(c=>`<a class="cr rv" href="${c[3]}" target="_blank" rel="noopener"><span class="seal">${c[2]}</span><b>${esc(c[0])}</b><span class="d">${c[1]}</span></a>`).join("");
+const yrs=new Date().getFullYear()-2018;
+$("#stats").innerHTML=[[yrs,"years in DevOps"],[jobs.length,"companies"],[certs.length,"certifications"],[2,"clouds, AWS and GCP"]].map(([n,l])=>`<div class="rv"><b data-n="${n}">0</b><span>${l}</span></div>`).join("");
+$("#lines").innerHTML=[["Features","GitOps, from the ground up","How ArgoCD ended configuration drift at ReMatter.","#f1"],["Field notes","Inside a private plugin marketplace","Claude Code skills for engineers and everyone else.","#notes"],["Index","Twelve observability tools, one engineer","Follow any tool through the whole issue.","#index"]]
+ .map(([k,h,p,a],i)=>`<a href="${a}" class="rv" style="--i:${i+2}"><span class="k">${k}</span><h3>${h}</h3><p>${p}</p></a>`).join("");
+
+/* sections, contents, running head */
+const secs=$$("[data-folio]").filter(s=>s.tagName==="SECTION");
+const blurbs={Letter:"Who this is, in one paragraph","Features":"Five roles, 2018 to now","Field notes":"Three projects, told sideways",Index:"Every tool, cross-referenced",Credentials:"Six certifications",Colophon:"Education, languages, contact"};
+$("#toc").innerHTML=secs.slice(2).map(s=>`<a href="#${s.id}" class="rv"><span class="n">${s.dataset.folio}</span><span class="t">${s.dataset.name}</span><span class="s">${blurbs[s.dataset.name]||""}</span></a>`).join("");
+$("#nav").innerHTML=secs.slice(1).map(s=>`<a href="#${s.id}" data-id="${s.id}">${s.dataset.name}</a>`).join("");
+
+/* index with computed page references */
+const all=Object.entries(skills).flatMap(([c,ts])=>ts.map(t=>({t,c,k:key(t)}))).sort((a,b)=>a.t.localeCompare(b.t));
+const refs=k=>[...new Set($$(`.t[data-t="${k}"]`).map(e=>e.closest("[data-folio]:not(section.pin)")?.dataset.folio||"09"))].sort();
+const groups={};all.forEach(e=>{const L=e.t[0].toUpperCase();(groups[L]=groups[L]||[]).push(e)});
+$("#ixg").innerHTML=Object.entries(groups).map(([L,es])=>`<div class="grp"><b>${L}</b>${es.map(e=>{const r=refs(e.k);
+ return `<button class="ie" type="button" data-k="${e.k}" aria-pressed="false" ${r.length?"":"disabled"}><span class="nm">${esc(e.t)}</span><span class="lead"></span>${r.length?`<span class="rf">${r.join(", ")}</span>`:`<em>see ${esc(e.c)}</em>`}<em class="pc">${esc(e.c)}</em></button>`}).join("")}</div>`).join("");
+
+/* follow a term through the issue */
+let fk=null,fl=[],fi=0;
+const chip=$("#chip");
+function follow(k,jump=true){
+ $$(".t.lit").forEach(e=>e.classList.remove("lit","now"));$$(".ie").forEach(b=>b.setAttribute("aria-pressed","false"));
+ fk=k;fl=k?$$(`.t[data-t="${k}"]`):[];
+ if(!fl.length){fk=null;chip.classList.remove("on");return}
+ fl.forEach(e=>e.classList.add("lit"));$$(`.ie[data-k="${k}"]`).forEach(b=>b.setAttribute("aria-pressed","true"));
+ fi=0;chip.classList.add("on");if(jump)go(0);else paint();
+}
+function paint(){$$(".t.now").forEach(e=>e.classList.remove("now"));fl[fi]?.classList.add("now");
+ $("#chipT").textContent=`${fl[0].textContent}: mention ${fi+1} of ${fl.length}`}
+function go(d){fi=(fi+d+fl.length)%fl.length;paint();fl[fi].scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"})}
+$("#ixg").addEventListener("click",e=>{const b=e.target.closest(".ie");if(b){if(fk===b.dataset.k)stop();else follow(b.dataset.k)}});
+document.addEventListener("click",e=>{const t=e.target.closest(".t");if(t){follow(t.dataset.t,false);fi=fl.indexOf(t);paint()}});
+document.addEventListener("keydown",e=>{const t=e.target.closest?.(".t");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();t.click()}
+ if(fk&&e.key==="Escape")stop()});
+const stop=()=>{fk=null;$$(".t.lit").forEach(e=>e.classList.remove("lit","now"));$$(".ie").forEach(b=>b.setAttribute("aria-pressed","false"));chip.classList.remove("on")};
+$("#cPrev").onclick=()=>go(-1);$("#cNext").onclick=()=>go(1);$("#cX").onclick=stop;
+$("#prt").onclick=()=>{try{window.print()}catch(e){}};
+
+/* reveals + counters */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add("in");io.unobserve(e.target);
+ e.target.querySelectorAll("[data-n]").forEach(countUp)}),{rootMargin:"0px 0px -12% 0px"});
+$$(".rv").forEach(el=>io.observe(el));
+function countUp(b){const n=+b.dataset.n,t0=performance.now();if(matchMedia("(prefers-reduced-motion:reduce)").matches){b.textContent=n;return}
+ const f=t=>{const p=Math.min(1,(t-t0)/1100);b.textContent=Math.round(n*(1-(1-p)**3));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* scroll: running head, progress, current folio, sideways gallery */
+const run=$("#run"),bar=$("#bar"),fo=$("#fo"),pin=$("#notes"),track=$("#track");
+let ticking=false;
+function onScroll(){ticking=false;const y=scrollY,H=document.documentElement.scrollHeight-innerHeight;
+ run.classList.toggle("on",y>innerHeight*.7);bar.style.setProperty("--p",H>0?y/H:0);
+ let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<innerHeight*.4)cur=s;
+ const f=[...$$(".feat")].reverse().find(a=>a.getBoundingClientRect().top<innerHeight*.4);
+ fo.textContent="p. "+(cur.id==="features"&&f?f.dataset.folio:cur.dataset.folio);
+ $$("#nav a").forEach(a=>a.classList.toggle("cur",a.dataset.id===cur.id));
+ if(innerWidth>700){const r=pin.getBoundingClientRect(),span=pin.offsetHeight-innerHeight,p=Math.min(1,Math.max(0,-r.top/span));
+  const dist=track.scrollWidth-innerWidth;track.style.transform=`translateX(${-p*Math.max(0,dist)}px)`}else track.style.transform="";}
+addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});
+addEventListener("resize",onScroll);onScroll();
+
+/* halftone cover */
+const cv=$("#ht"),cx=cv.getContext("2d");let dots=[],ptr={x:-1e4,y:-1e4},t0=0,W=0,Hh=0,step=10,raf=0;
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function build(){const r=cv.getBoundingClientRect();W=Math.floor(r.width);Hh=Math.floor(r.height);if(!W||!Hh)return;const dpr=devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=Hh*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+ const o=document.createElement("canvas");o.width=W;o.height=Hh;const g=o.getContext("2d");
+ let fs=100;g.font=`italic 900 ${fs}px Fraunces`;let m=g.measureText("08");
+ const k=Math.min(W*.94/(m.actualBoundingBoxLeft+m.actualBoundingBoxRight),Hh*.9/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
+ fs*=k;g.font=`italic 900 ${fs}px Fraunces`;m=g.measureText("08");
+ const bw=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,bh=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+ g.fillText("08",(W-bw)/2+m.actualBoundingBoxLeft,(Hh-bh)/2+m.actualBoundingBoxAscent);
+ const d=g.getImageData(0,0,W,Hh).data;step=Math.max(7,Math.round(W/64));dots=[];
+ for(let y=step/2,row=0;y<Hh;y+=step*.87,row++)for(let x=(row%2?step:step/2);x<W;x+=step){
+  const a=d[(Math.floor(y)*W+Math.floor(x))*4+3]/255;const grad=.12*(1-y/Hh)+.04;dots.push({x,y,v:a>.5?1:grad,g:a>.5})}
+ t0=performance.now();loop()}
+const probe=$(".mast .o");function frame(now){const sig=getComputedStyle(probe).color||"#ff3d14";
+ cx.clearRect(0,0,W,Hh);const s2=(step*7)**2;const p=reduce?2:(now-t0)/1400;let busy=p<1.8;
+ for(const pass of [false,true]){cx.beginPath();cx.fillStyle=pass?sig:getComputedStyle(document.body).color;cx.globalAlpha=pass?1:.55;
+  for(const q of dots){if(q.g!==pass)continue;const e=Math.min(1,Math.max(0,p*1.6-(q.x/W)*.6-(1-q.y/Hh)*.4));if(!e)continue;
+   const dd=(q.x-ptr.x)**2+(q.y-ptr.y)**2,lens=Math.exp(-dd/s2);
+   const r=step*.5*e*(q.g?(.86-lens*.5):Math.min(.9,q.v*2.4+lens*.8));if(r>.3){cx.moveTo(q.x+r,q.y);cx.arc(q.x,q.y,r,0,7)}}
+  cx.fill()}
+ cx.globalAlpha=1;return busy}
+function loop(){cancelAnimationFrame(raf);const f=t=>{if(frame(t))raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect();ptr={x:e.clientX-r.left,y:e.clientY-r.top};requestAnimationFrame(frame)});
+cv.addEventListener("pointerleave",()=>{ptr={x:-1e4,y:-1e4};requestAnimationFrame(frame)});
+const mast=$(".mast");function fit(){mast.style.setProperty("--fit","100px");const rg=document.createRange();rg.selectNodeContents(mast);const w=rg.getBoundingClientRect().width,cw=mast.clientWidth;mast.style.setProperty("--fit",(100*cw/w*.995)+"px")}
+const ro=new ResizeObserver(()=>{fit();build()});ro.observe(mast.parentElement);
+Promise.all([document.fonts.load("italic 900 100px Fraunces"),document.fonts.load("900 100px Fraunces")]).then(()=>document.fonts.ready).finally(()=>{fit();ro.observe(cv)});
+document.fonts.addEventListener("loadingdone",fit);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>requestAnimationFrame(frame));
+new MutationObserver(()=>requestAnimationFrame(frame)).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
+</script>
+</body>
+</html>
