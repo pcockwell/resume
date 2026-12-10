@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell — Senior DevOps &amp; Platform Engineer</title>
+<meta name="claude:search" content="An interactive resume styled like a developer terminal, where visitors run kubectl, terraform and helm style commands or click suggestions to browse experience, skills and certifications. Dark editor-like window with themes, plus a clean paper-style skim view and a man-page print layout.">
+<meta name="description" content="Interactive terminal-style resume of Patrick Cockwell, Senior DevOps & Platform Engineer (AWS, GCP, Kubernetes, Terraform, Observability).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   THEME TOKENS
+   Every color in the UI comes from these variables, so `theme <name>`
+   only swaps one attribute on <html>.
+   ════════════════════════════════════════════════════════════════════ */
+:root{
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --radius:12px;
+}
+[data-theme="midnight"]{
+  --desk:#06090d; --bg:#0d1117; --bg2:#111821; --line:#1f2a36;
+  --fg:#d6dde6; --dim:#6e7d8d; --faint:#3a4654;
+  --green:#7ee787; --cyan:#79c0ff; --yellow:#e3b341; --magenta:#d2a8ff; --red:#ff7b72; --orange:#ffa657;
+  --sel:#1f6feb44; --glow:0 0 0 transparent;
+}
+[data-theme="gruvbox"]{
+  --desk:#151413; --bg:#1d2021; --bg2:#282828; --line:#3c3836;
+  --fg:#ebdbb2; --dim:#928374; --faint:#504945;
+  --green:#b8bb26; --cyan:#83a598; --yellow:#fabd2f; --magenta:#d3869b; --red:#fb4934; --orange:#fe8019;
+  --sel:#fabd2f33; --glow:0 0 0 transparent;
+}
+[data-theme="paper"]{
+  --desk:#e7e3da; --bg:#fbfaf7; --bg2:#f2efe8; --line:#e0dbd0;
+  --fg:#24292f; --dim:#6e7781; --faint:#c9c3b6;
+  --green:#1a7f37; --cyan:#0a5ccf; --yellow:#9a6700; --magenta:#8250df; --red:#cf222e; --orange:#bc4c00;
+  --sel:#0a5ccf22; --glow:0 0 0 transparent;
+}
+[data-theme="phosphor"]{
+  --desk:#020402; --bg:#030a04; --bg2:#06120a; --line:#0e2a14;
+  --fg:#8dff9c; --dim:#3f9a4f; --faint:#1b4a24;
+  --green:#b6ffbf; --cyan:#7dffb0; --yellow:#d8ff8a; --magenta:#9dffd0; --red:#ff8a7a; --orange:#e9ff8a;
+  --sel:#8dff9c33; --glow:0 0 6px rgba(141,255,156,.45);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb,var(--cyan) 10%,transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, color-mix(in srgb,var(--magenta) 9%,transparent), transparent 60%),
+    var(--desk);
+  background-attachment:fixed;
+  color:var(--fg); font-family:var(--sans); -webkit-font-smoothing:antialiased;
+  transition:background .4s ease;
+}
+a{color:var(--cyan)}
+::selection{background:var(--sel)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ════════════════ APP SHELL ════════════════ */
+.app{max-width:1280px;margin:0 auto;padding:28px 24px 24px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-family:var(--mono);font-size:14px;color:var(--dim);letter-spacing:.02em}
+.brand b{color:var(--fg);font-weight:700}
+.spacer{flex:1}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{all:unset;cursor:pointer;font:500 13px var(--mono);color:var(--dim);padding:7px 14px;border-radius:999px;transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn{all:unset;cursor:pointer;font:500 13px var(--mono);color:var(--fg);border:1px solid var(--line);background:var(--bg2);padding:8px 14px;border-radius:999px;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{border-color:var(--dim)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn .k{color:var(--dim)}
+
+/* ════════════════ TERMINAL MODE ════════════════ */
+.term-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;flex:1;min-height:0}
+.window{
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset;
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative;
+}
+.chrome{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--faint)}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.chrome .title{flex:1;text-align:center;font:500 12.5px var(--mono);color:var(--dim)}
+.tabs{display:flex;gap:2px;padding:0 10px;background:var(--bg2);border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{all:unset;cursor:pointer;font:12px var(--mono);color:var(--dim);padding:8px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--fg);border-bottom-color:var(--green)}
+
+.screen{flex:1;overflow-y:auto;padding:18px 22px 8px;font:14px/1.6 var(--mono);text-shadow:var(--glow);scroll-behavior:smooth;min-height:460px;max-height:calc(100vh - 230px)}
+[data-theme="phosphor"] .screen{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.screen::-webkit-scrollbar{width:10px}.screen::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+
+.entry{margin:0 0 14px;animation:rise .25s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.prompt{color:var(--dim)}
+.prompt .u{color:var(--green);font-weight:700}
+.prompt .p{color:var(--cyan)}
+.prompt .g{color:var(--magenta)}
+.prompt .ctx{color:var(--orange)}
+.prompt .arrow{color:var(--green)}
+.cmdtext{color:var(--fg)}
+.out{margin-top:6px;white-space:pre-wrap;word-break:break-word}
+.out .h{color:var(--fg);font-weight:700}
+.c-green{color:var(--green)}.c-cyan{color:var(--cyan)}.c-yellow{color:var(--yellow)}.c-mag{color:var(--magenta)}.c-red{color:var(--red)}.c-orange{color:var(--orange)}.c-dim{color:var(--dim)}.b{font-weight:700}
+
+/* clickable affordances inside output */
+[data-cmd]{cursor:pointer;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+[data-cmd]:hover{text-decoration-color:currentColor;background:var(--sel)}
+
+/* kubectl-ish tables */
+table.kt{border-collapse:collapse;font:inherit;white-space:nowrap}
+table.kt th{color:var(--dim);font-weight:400;text-align:left;padding:0 28px 2px 0}
+table.kt td{padding:1px 28px 1px 0;vertical-align:top}
+table.kt tr.row{cursor:pointer;text-decoration:none}
+table.kt.ev td:last-child{white-space:normal;min-width:320px}
+table.kt.ev{white-space:nowrap;margin-left:16px}
+table.kt tr.row:hover td{background:var(--sel)}
+.table-wrap{overflow-x:auto}
+
+/* neofetch card */
+.neo{display:grid;grid-template-columns:auto 1fr;gap:4px 28px;align-items:start;white-space:normal}
+.neo pre{margin:0;color:var(--cyan);font:12.5px/1.15 var(--mono)}
+.neo dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1px 12px}
+.neo dt{color:var(--cyan);font-weight:700}
+.neo dd{margin:0}
+.neo .name{grid-column:1/-1;font-size:15px}
+.swatches{display:flex;gap:4px;margin-top:8px}
+.swatches i{width:22px;height:12px;border-radius:2px;display:block}
+
+/* gantt timeline */
+.gantt{white-space:pre;overflow-x:auto;line-height:1.45}
+.gantt .bar{color:var(--green)}
+.gantt .axis{color:var(--dim)}
+
+/* hint / callout */
+.callout{border:1px dashed var(--line);border-radius:8px;padding:10px 14px;color:var(--dim);white-space:normal}
+.callout b{color:var(--fg)}
+
+/* input line */
+.inputline{display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;padding:4px 0 14px}
+.field{position:relative;flex:1;min-width:200px}
+.field input{all:unset;width:100%;font:14px var(--mono);color:var(--fg);caret-color:var(--green);text-shadow:var(--glow)}
+.ghost{position:absolute;inset:0;pointer-events:none;font:14px var(--mono);white-space:pre;color:var(--faint);overflow:hidden}
+.ghost .typed{visibility:hidden}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg2)}
+.chip{all:unset;cursor:pointer;font:12px var(--mono);color:var(--fg);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.chip:focus-visible{outline:2px solid var(--cyan)}
+.chip .dollar{color:var(--dim)}
+
+/* tmux-style status bar */
+.status{display:flex;font:12px var(--mono);background:var(--green);color:var(--bg);text-shadow:none}
+.status span{padding:4px 10px}
+.status .s1{background:color-mix(in srgb,var(--green) 70%,var(--bg));font-weight:700}
+.status .fill{flex:1}
+.status .s3{background:color-mix(in srgb,var(--green) 70%,var(--bg))}
+
+/* inspector sidebar */
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card h3{margin:0 0 10px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.who .n{font:700 22px/1.2 var(--sans);letter-spacing:-.01em}
+.who .t{color:var(--cyan);font:500 13px var(--mono);margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:12.5px var(--mono);margin-top:12px}
+.kv dt{color:var(--dim)}.kv dd{margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font:12.5px var(--mono);padding:7px 8px;border-radius:6px;color:var(--fg)}
+.nav button:hover,.nav button:focus-visible{background:var(--bg2)}
+.nav button .c{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys{font:12px var(--mono);color:var(--dim);line-height:1.9}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--fg);background:var(--bg2)}
+
+/* ════════════════ SKIM MODE (also the print source) ════════════════ */
+.skim{display:none}
+body[data-mode="skim"] .term-layout{display:none}
+body[data-mode="skim"] .skim{display:block}
+.paper{
+  background:#fdfcf9;color:#1d2329;border-radius:var(--radius);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.6);
+  max-width:900px;margin:0 auto;padding:56px 64px 48px;font:15px/1.6 var(--sans);
+  --ink:#1d2329;--muted:#5b6670;--acc:#0a5ccf;--rule:#e4dfd4;--mono-ink:#0f6b3a;
+}
+.man-head{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:28px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
+.hero h1{margin:0;font:700 44px/1.05 var(--sans);letter-spacing:-.025em}
+.hero .role{font:500 14px var(--mono);color:var(--acc);margin-top:8px}
+.hero .contact{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font:13px var(--mono);color:var(--muted)}
+.hero .contact a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.stat{text-align:right;font-family:var(--mono)}
+.stat .num{font:700 44px/1 var(--mono);color:var(--mono-ink)}
+.stat .lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sec{display:grid;grid-template-columns:150px 1fr;gap:20px;margin-top:30px}
+.sec > h2{margin:2px 0 0;font:700 12px var(--mono);letter-spacing:.14em;color:var(--ink)}
+.sec > h2 small{display:block;font-weight:400;letter-spacing:0;color:#9aa3ab;margin-top:6px;font-size:11px}
+.sec > h2 small::before{content:"$ "}
+.lede{margin:0;color:#38424c}
+.job{margin-bottom:18px;break-inside:avoid}
+.job:last-child{margin-bottom:0}
+.job-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.job-co{font-weight:700;font-size:16px}
+.job-date{font:12.5px var(--mono);color:var(--muted);white-space:nowrap}
+.job-role{font:500 13px var(--mono);color:var(--acc);margin:1px 0 4px}
+.job ul{margin:0;padding-left:18px;color:#38424c}
+.job li{margin:2px 0}
+.job li::marker{color:#b5bcc3}
+.skills{display:grid;grid-template-columns:120px 1fr;gap:7px 16px;font-size:14px}
+.skills dt{font:600 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.skills dd{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.tag{font:12.5px var(--mono);background:#eef3f9;color:#1b4f8f;border-radius:4px;padding:1px 7px}
+.tag.grp{background:#1d2329;color:#fff}
+.certs{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:14px}
+.cert{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--rule);padding:3px 0}
+.cert a{color:inherit;text-decoration:none}
+.cert a:hover{color:var(--acc)}
+.cert .d{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.see-also{font:13px var(--mono);color:var(--muted)}
+.see-also a{color:var(--acc)}
+.skim-foot{text-align:center;margin:20px 0 8px;font:12.5px var(--mono);color:var(--dim)}
+.skim-foot button{all:unset;cursor:pointer;color:var(--green);text-decoration:underline}
+
+/* ════════════════ RESPONSIVE ════════════════ */
+@media (max-width:960px){
+  .term-layout{grid-template-columns:1fr}
+  .side{order:-1;display:grid;grid-template-columns:1fr 1fr}
+  .side .keys-card{display:none}
+}
+@media (max-width:640px){
+  .app{padding:14px 10px}
+  .side{grid-template-columns:1fr}
+  .side .nav-card{display:none}
+  .neo{grid-template-columns:1fr}.neo pre{display:none}
+  .brand,.chrome .title{display:none}
+  .screen{font-size:12.5px;padding:14px;max-height:none;min-height:60vh}
+  .paper{padding:28px 20px}
+  .hero{grid-template-columns:1fr}.stat{text-align:left}
+  .hero h1{font-size:34px}
+  .sec{grid-template-columns:1fr;gap:8px}
+  .certs{grid-template-columns:1fr}
+  .skills{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ════════════════════════════════════════════════════════════════════
+   PRINT — "man page" resume.
+   The terminal UI is dropped entirely; the skim view is re-typeset as
+   a 2-page US-Letter document. Real text (ATS/copy-paste friendly),
+   no dark backgrounds (toner friendly), running header + page numbers
+   via @page margin boxes (Chromium 131+, Safari 18.2+; others simply
+   omit them).
+   ════════════════════════════════════════════════════════════════════ */
+@page{
+  size:letter; margin:15mm 15mm 14mm;
+  @top-left{content:"COCKWELL(1)";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+  @top-center{content:"Career Manual";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+  @top-right{content:"COCKWELL(1)";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+  @bottom-left{content:"pcockwell.github.io/resume";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+  @bottom-right{content:counter(page) " / " counter(pages);font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+}
+@media print{
+  html,body{background:#fff!important;height:auto}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .topbar,.term-layout,.skim-foot,.man-head,.sec > h2 small{display:none!important}
+  .skim{display:block!important}
+  .app{padding:0;max-width:none}
+  .paper{box-shadow:none;border-radius:0;padding:0;max-width:none;background:#fff;font-size:9.6pt;line-height:1.45}
+  .hero h1{font-size:25pt}
+  .hero .role{font-size:9.5pt;margin-top:4px}
+  .hero .contact{font-size:8.5pt;margin-top:8px}
+  .hero .contact a{border:0}
+  .stat .num{font-size:24pt}
+  .stat .lbl{font-size:6.5pt}
+  .sec{grid-template-columns:30mm 1fr;gap:4mm;margin-top:5.5mm;border-top:.5pt solid #d9d3c7;padding-top:3mm}
+  .sec > h2{font-size:8pt;letter-spacing:.1em}
+  .sec.keep{break-inside:avoid}
+  .job{margin-bottom:3.2mm}
+  .job-co{font-size:10.5pt}
+  .job-date,.job-role{font-size:8.3pt}
+  .job ul{padding-left:4mm}
+  .job li{margin:0.4mm 0}
+  .skills{grid-template-columns:22mm 1fr;gap:1.6mm 3mm;font-size:9pt}
+  .skills dt{font-size:7.5pt;padding-top:.6mm}
+  .tag{font-size:8pt;padding:0 1.4mm;background:#f1f4f8!important}
+  .tag.grp{background:#1d2329!important}
+  .certs{font-size:9pt;gap:1mm 6mm}
+  .cert .d{font-size:8pt}
+  .see-also{font-size:8.5pt}
+  .sec.exp{break-before:auto}
+  h2,.job-top{break-after:avoid}
+  a{color:inherit!important;text-decoration:none!important}
+}
+</style>
+</head>
+<body data-mode="term">
+<div class="app">
+
+  <!-- ───────── top bar: mode switch, theme, pdf ───────── -->
+  <header class="topbar">
+    <div class="brand"><b>pcockwell</b>@github.io:~/resume</div>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="View mode">
+      <button id="m-term" aria-pressed="true">&gt;_ terminal</button>
+      <button id="m-skim" aria-pressed="false">☰ skim</button>
+    </div>
+    <button class="btn" id="b-theme" title="Cycle theme (or type: theme)"><span class="k">◐</span><span id="theme-name">midnight</span></button>
+    <button class="btn" id="b-pdf" title="Print / Save as PDF"><span class="k">⇩</span>pdf</button>
+  </header>
+
+  <!-- ───────── TERMINAL MODE ───────── -->
+  <main class="term-layout" aria-label="Interactive terminal resume">
+    <section class="window">
+      <div class="chrome">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="title">patrick@career: ~/resume — zsh — 120×40</span>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab on" data-run="neofetch">~/whoami</button>
+        <button class="tab" data-run="kubectl get jobs -n career">jobs</button>
+        <button class="tab" data-run="ls projects">projects</button>
+        <button class="tab" data-run="terraform plan -target=skills">skills.tf</button>
+        <button class="tab" data-run="helm list -n certs">certs</button>
+        <button class="tab" data-run="timeline">timeline</button>
+      </nav>
+      <div class="screen" id="screen" tabindex="-1" aria-live="polite">
+        <div id="out"></div>
+        <div class="inputline">
+          <span class="prompt" id="live-prompt"></span>
+          <label class="field">
+            <span class="sr-only">Command</span>
+            <span class="ghost" aria-hidden="true"><span class="typed" id="ghost-typed"></span><span id="ghost-rest"></span></span>
+            <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hint">
+          </label>
+        </div>
+      </div>
+      <div class="chips" id="chips" aria-label="Suggested commands"></div>
+      <div class="status" aria-hidden="true">
+        <span class="s1">[career]</span><span>0:zsh*</span><span>1:k9s</span><span>2:logs</span>
+        <span class="fill"></span><span class="s3" id="clock"></span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card who">
+        <h3>kubectl config current-context</h3>
+        <div class="n">Patrick Cockwell</div>
+        <div class="t">Senior DevOps &amp; Platform Engineer</div>
+        <dl class="kv">
+          <dt>status</dt><dd><span class="pill">Ready · open to work</span></dd>
+          <dt>region</dt><dd>us-west (Los Angeles)</dd>
+          <dt>uptime</dt><dd>8y+ in DevOps</dd>
+          <dt>clouds</dt><dd>aws, gcp</dd>
+        </dl>
+      </div>
+      <div class="card nav-card">
+        <h3>Quick commands</h3>
+        <div class="nav" id="nav"></div>
+      </div>
+      <div class="card keys-card">
+        <h3>Keys</h3>
+        <div class="keys" id="hint">
+          <kbd>Tab</kbd> / <kbd>→</kbd> accept suggestion<br>
+          <kbd>↑</kbd> <kbd>↓</kbd> history · <kbd>Ctrl</kbd>+<kbd>L</kbd> clear<br>
+          <kbd>Esc</kbd> skip animation<br>
+          Not a terminal person? <a href="#skim" id="to-skim">skim mode →</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ───────── SKIM MODE / PRINT SOURCE (rendered from the same data) ───────── -->
+  <section class="skim" id="skim" aria-label="Plain resume"></section>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   DATA — single source of truth for both the terminal and skim views.
+   (Production idea: move to resume.json / _data/resume.yml.)
+   ════════════════════════════════════════════════════════════════════ */
+const R = {
+  name:"Patrick Cockwell", title:"Senior DevOps & Platform Engineer",
+  location:"Los Angeles, CA", email:"pcockwell@gmail.com",
+  github:"github.com/pcockwell", site:"pcockwell.github.io/resume", years:"8+",
+  bio:"Senior DevOps Engineer with a Bachelor of Software Engineering from the University of Waterloo. I build cloud platforms that make engineers faster: infrastructure as code, GitOps delivery, and observability that people actually use, across AWS, GCP, Kubernetes and Terraform.",
+  jobs:[
+    {id:"nobs",company:"NoBS Tech",role:"Senior Observability Engineer",start:"2025-12",end:"2026-04",
+     labels:["datadog","finops","ai-tooling"],
+     bullets:["Enhanced Datadog data collection, visibility and alerting across multiple concurrent client engagements","Identified and implemented cost-optimization strategies for Datadog monitoring","Introduced AI-assisted development tooling and built custom internal workflows"]},
+    {id:"rematter",company:"ReMatter Inc.",role:"Senior DevOps Engineer",start:"2024-07",end:"2025-08",
+     labels:["argocd","grafana-lgtm","allquiet"],
+     bullets:["Modernized developer infrastructure by deploying ArgoCD for GitOps-based application management","Architected the observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet","Led a company-wide infrastructure assessment with strategic recommendations across all DevOps domains"]},
+    {id:"activision",company:"Activision Blizzard Media",role:"Senior DevOps Engineer",start:"2021-08",end:"2024-07",
+     labels:["terraform","terragrunt","kubernetes"],
+     bullets:["Built and maintained CI/CD pipelines and infrastructure for testing and deployment at scale","Standardized infrastructure management using Terraform and Terragrunt","Managed distributed compute on Kubernetes using Kustomize, Helm and ArgoCD"]},
+    {id:"freefall",company:"Freefall Consulting Inc.",role:"Owner / Contractor / Developer",start:"2020-06",end:"2021-07",
+     labels:["open-edx","terraform-modules"],
+     bullets:["Contributed to the edX open-source platform (the LMS used by MIT, Harvard and others)","Provisioned and codified client infrastructure architectures as Terraform modules"]},
+    {id:"flyr",company:"Flyr Inc.",role:"Data / DevOps Engineer",start:"2018-05",end:"2020-03",
+     labels:["gcp","etl","terraform"],
+     bullets:["Led development of the Flyr ETL data platform, enabling high-throughput ingestion pipelines","Redesigned GCP resource architecture in Terraform, enabling on-demand client environment provisioning"]},
+  ],
+  projects:[
+    {id:"claude-marketplace",name:"Claude Code Plugin Marketplace & Skills",sub:"Engineering enablement & AI tooling",dates:"Jan 2026 – Apr 2026",
+     bullets:["Configured a private GitHub repository as an internal Claude Code plugin marketplace","Built AI-enabled Claude Code & Claude Desktop skills and automated workflows for common company use cases","Taught engineers and non-technical teammates how to get real leverage from AI tooling"]},
+    {id:"observability-stack",name:"Full-Stack Monitoring Infrastructure",sub:"Telemetry & alerting",dates:"Jan 2025 – Aug 2025",
+     bullets:["Deployed Prometheus, Alertmanager, Grafana, Loki, Mimir and Tempo end to end","Built on-call rotation and alerting from scratch on AllQuiet","Ran observability enablement sessions for engineers and stakeholders"]},
+    {id:"gitops-argocd",name:"Continuous Delivery via GitOps & ArgoCD",sub:"Rapid, consistent Kubernetes deploys",dates:"Nov 2024 – Aug 2025",
+     bullets:["Rolled out ArgoCD for continuous delivery across all environments and operational tooling","Refactored and standardized Kubernetes manifests, eliminating config drift"]},
+  ],
+  skills:[
+    {k:"cloud",label:"Cloud",groups:{aws:["EKS","EC2","RDS","S3","Lambda","Route53","IAM"],gcp:["GKE","BigQuery","Cloud Storage","IAM"]}},
+    {k:"iac_gitops",label:"IaC & GitOps",items:["Terraform","Terragrunt","Atlantis","Ansible","Kubernetes","ArgoCD","Helm","Kustomize"]},
+    {k:"observability",label:"Observability",items:["Datadog","OpenTelemetry","Prometheus","Grafana","Loki","Mimir","Tempo","Pyroscope","PagerDuty","OnCall","AllQuiet"]},
+    {k:"ai_tools",label:"AI Tools",items:["Claude Code","Cursor","Notion AI"]},
+    {k:"languages",label:"Languages",items:["Python","SQL","JavaScript","HCL","YAML","Bash"]},
+    {k:"spoken",label:"Spoken",items:["English (native)","French (fluent)","German (basic)"]},
+  ],
+  certs:[
+    {id:"datadog-fundamentals",name:"Datadog Certified: Fundamentals",issuer:"Datadog",date:"2026-04",url:"https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"},
+    {id:"datadog-apm",name:"Datadog Certified: APM & Distributed Tracing",issuer:"Datadog",date:"2026-02",url:"https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"},
+    {id:"otca",name:"OpenTelemetry Certified Associate",issuer:"CNCF",date:"2025-03",url:"https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"},
+    {id:"ckad",name:"Certified Kubernetes App Developer (CKAD)",issuer:"CNCF",date:"2024-06",url:"https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"},
+    {id:"cka",name:"Certified Kubernetes Administrator (CKA)",issuer:"CNCF",date:"2024-04",url:"https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"},
+    {id:"terraform-associate",name:"HashiCorp Certified: Terraform Associate",issuer:"HashiCorp",date:"2024-04",url:"https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"},
+  ],
+  education:{school:"University of Waterloo",degree:"Bachelor of Software Engineering (BSE)",years:"2009 – 2015"},
+};
+
+/* ════════════════ helpers ════════════════ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt = ym => { const [y,m]=ym.split("-"); return `${MON[+m-1]} ${y}`; };
+const months = (a,b) => { const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number); return (y2-y1)*12+(m2-m1)+1; };
+const age = (a,b) => { const n=months(a,b),y=Math.floor(n/12),m=n%12; return [y?y+"y":"",m?m+"mo":""].filter(Boolean).join(" "); };
+const pad = (s,n) => String(s).padEnd(n," ");
+const run = (cmd) => `<span data-cmd="${esc(cmd)}">${esc(cmd)}</span>`;
+const skillCount = R.skills.reduce((n,s)=>n+(s.items?s.items.length:Object.values(s.groups).flat().length+Object.keys(s.groups).length),0);
+
+/* ════════════════ commands ════════════════ */
+const THEMES = ["midnight","gruvbox","paper","phosphor"];
+const CMDS = {}; // name -> {desc, fn}
+const def = (names, desc, fn, show=true) => names.forEach((n,i)=>CMDS[n]={desc,fn,show:show&&i===0});
+
+def(["help","?"], "list available commands", () => {
+  const rows = Object.entries(CMDS).filter(([,v])=>v.show)
+    .map(([k,v])=>`  ${run(USAGE[k]||k)}${" ".repeat(Math.max(2,34-(USAGE[k]||k).length))}<span class="c-dim">${esc(v.desc)}</span>`);
+  return `<span class="h">patrick</span> <span class="c-dim">— career CLI v2026.12</span>
+
+<span class="c-yellow">USAGE</span>
+  &lt;command&gt; [args]   <span class="c-dim">(everything underlined is clickable)</span>
+
+<span class="c-yellow">COMMANDS</span>
+${rows.join("\n")}`;
+});
+const USAGE = {
+  "neofetch":"neofetch","kubectl":"kubectl get jobs -n career","describe":"kubectl describe job <name>",
+  "terraform":"terraform plan -target=skills","helm":"helm list -n certs","ls":"ls projects",
+  "cat":"cat education.yaml","timeline":"timeline","contact":"contact","theme":"theme <name>",
+  "skim":"skim","man":"man patrick","pdf":"pdf","clear":"clear","history":"history",
+};
+
+def(["neofetch","whoami","fastfetch"], "system info, but it's me", () => {
+  const logo =
+`   ⎈ ⎈ ⎈ ⎈ ⎈
+ ⎈ ┌───────┐ ⎈
+⎈  │  P C  │  ⎈
+⎈  │ ─ ─ ─ │  ⎈
+ ⎈ └───────┘ ⎈
+   ⎈ ⎈ ⎈ ⎈ ⎈`;
+  const kv = [
+    ["OS",R.title],["Host",R.location],["Uptime",`${R.years} years in DevOps`],
+    ["Kernel","BSE, University of Waterloo"],["Shell","bash · python · hcl"],
+    ["Packages",`${skillCount} (see ${run("terraform plan -target=skills")})`],
+    ["Clusters","aws/eks · gcp/gke"],["Certs",`${R.certs.length} active (${run("helm list -n certs")})`],
+    ["Contact",`<a href="mailto:${R.email}">${R.email}</a>`],
+  ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
+  const sw = ["--red","--orange","--yellow","--green","--cyan","--magenta","--fg"].map(v=>`<i style="background:var(${v})"></i>`).join("");
+  return `<div class="neo"><pre>${logo}</pre><dl><dt class="name" style="grid-column:1/-1"><span class="c-green">patrick</span>@<span class="c-cyan">career</span></dt><dd style="grid-column:1/-1" class="c-dim">─────────────────────</dd>${kv}</dl></div><div class="swatches">${sw}</div>
+
+<span class="c-dim">${esc(R.bio)}</span>`;
+});
+
+def(["kubectl","k","jobs","experience"], "work experience as k8s Jobs", (args) => {
+  const a = args.join(" ");
+  const m = a.match(/^(?:describe\s+(?:jobs?|job\.batch)\s+|describe\s+)(\S+)/);
+  if (m) return describeJob(m[1]);
+  if (/^get\s+(certs?|certificates?)/.test(a)) return CMDS.helm.fn([]);
+  if (a && !/^get\s+(jobs?|job\.batch|all|po|pods)/.test(a)) return `<span class="c-red">error:</span> the server doesn't have a resource type "${esc(a.split(" ")[1]||a)}"\n<span class="c-dim">try</span> ${run("kubectl get jobs -n career")}`;
+  const rows = R.jobs.map(j=>`<tr class="row" data-cmd="kubectl describe job ${j.id}"><td class="c-cyan">${j.id}</td><td>${esc(j.company)}</td><td class="c-dim">${esc(j.role)}</td><td class="c-green">Complete</td><td>1/1</td><td>${age(j.start,j.end)}</td></tr>`).join("");
+  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>COMPANY</th><th>ROLE</th><th>STATUS</th><th>COMPLETIONS</th><th>DURATION</th></tr></thead><tbody>
+<tr class="row" data-cmd="contact"><td class="c-yellow">next-role</td><td>your-company?</td><td class="c-dim">Senior DevOps / Platform</td><td class="c-yellow">Pending</td><td>0/1</td><td>—</td></tr>${rows}</tbody></table></div>
+<span class="c-dim">↳ click a row, or run</span> ${run("kubectl describe job rematter")}`;
+}, true);
+CMDS.kubectl.desc = "work experience as k8s Jobs";
+
+function describeJob(id){
+  const j = R.jobs.find(x=>x.id===id || x.company.toLowerCase().startsWith(id.toLowerCase()));
+  if (!j) return `<span class="c-red">Error from server (NotFound):</span> jobs.batch "${esc(id)}" not found\n<span class="c-dim">available:</span> ${R.jobs.map(x=>run("kubectl describe job "+x.id)).join("  ")}`;
+  const REASONS=["Shipped","Improved","Led","Built"];
+  const ev = `<table class="kt ev"><thead><tr><th>TYPE</th><th>REASON</th><th>FROM</th><th>MESSAGE</th></tr></thead><tbody>${j.bullets.map((b,i)=>`<tr><td>Normal</td><td class="c-green">${REASONS[i%4]}</td><td class="c-dim">job-controller</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table>`;
+  return `<span class="c-dim">Name:</span>           <span class="h">${j.id}</span>
+<span class="c-dim">Namespace:</span>      career
+<span class="c-dim">Company:</span>        <span class="c-cyan">${esc(j.company)}</span>
+<span class="c-dim">Role:</span>           ${esc(j.role)}
+<span class="c-dim">Labels:</span>         ${j.labels.map(l=>`<span class="c-mag">skill/${l}</span>`).join("\n                ")}
+<span class="c-dim">Start Time:</span>     ${fmt(j.start)}
+<span class="c-dim">Completed At:</span>   ${fmt(j.end)}
+<span class="c-dim">Duration:</span>       ${age(j.start,j.end)}
+<span class="c-dim">Pods Statuses:</span>  0 Active / <span class="c-green">1 Succeeded</span> / 0 Failed
+<span class="c-dim">Events:</span>${ev}`;
+}
+
+def(["terraform","tf","skills"], "skills as an infrastructure plan", () => {
+  let add=0;
+  const blocks = R.skills.map(s=>{
+    let body;
+    if (s.groups) body = Object.entries(s.groups).map(([g,v])=>{add+=v.length+1;return `      <span class="c-green">+</span> ${pad(g,6)}= [${v.map(x=>`<span class="c-yellow">"${esc(x)}"</span>`).join(", ")}]`}).join("\n");
+    else { add+=s.items.length; body = `      <span class="c-green">+</span> tools = [${s.items.map(x=>`<span class="c-yellow">"${esc(x)}"</span>`).join(", ")}]`; }
+    return `  <span class="c-dim"># module.${s.k} will be created</span>
+  <span class="c-green">+ module "${s.k}"</span> {
+${body}
+    }`;
+  }).join("\n\n");
+  return `<span class="c-dim">Refreshing state... [id=patrick-cockwell]</span>
+
+Terraform will perform the following actions:
+
+${blocks}
+
+<span class="b">Plan:</span> <span class="c-green">${add} to add</span>, 0 to change, <span class="c-red">0 to destroy</span>.
+
+<span class="c-dim">Note: you didn't use the -out option. Run</span> ${run("contact")} <span class="c-dim">to apply.</span>`;
+});
+
+def(["helm","certs"], "certifications as Helm releases", () => {
+  const rows = R.certs.map(c=>`<tr><td class="c-cyan"><a href="${c.url}" target="_blank" rel="noopener">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td>${c.date}</td><td class="c-green">deployed</td><td>${esc(c.name)}</td></tr>`).join("");
+  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>NAMESPACE</th><th>UPDATED</th><th>STATUS</th><th>CHART</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ names link to the verified Credly badges</span>`;
+});
+
+def(["ls"], "list projects and files", (args) => {
+  if (args[0] && args[0].replace(/\/$/,"")==="projects") {
+    return R.projects.map(p=>`<span class="c-dim">-rw-r--r--  patrick  ${pad(p.dates,20)}</span>${run("cat projects/"+p.id+".md")}`).join("\n");
+  }
+  return `${run("ls projects")}<span class="c-cyan">/</span>   ${run("cat education.yaml")}   ${run("terraform plan -target=skills").replace(">terraform plan -target=skills<",">skills.tf<")}   ${run("helm list -n certs").replace(">helm list -n certs<",">certs.yaml<")}   ${run("pdf").replace(">pdf<",">resume.pdf<")}`;
+});
+
+def(["cat","bat","less"], "read a file", (args) => {
+  const f = (args[0]||"").replace(/^~\//,"");
+  if (/^education(\.ya?ml)?$/.test(f)) {
+    const e=R.education;
+    return `<span class="c-dim"># education.yaml</span>
+<span class="c-cyan">apiVersion</span>: edu/v1
+<span class="c-cyan">kind</span>: Degree
+<span class="c-cyan">metadata</span>:
+  <span class="c-cyan">name</span>: ${e.school.toLowerCase().replace(/ /g,"-")}
+<span class="c-cyan">spec</span>:
+  <span class="c-cyan">school</span>: <span class="c-yellow">"${e.school}"</span>
+  <span class="c-cyan">degree</span>: <span class="c-yellow">"${e.degree}"</span>
+  <span class="c-cyan">years</span>: <span class="c-yellow">"${e.years}"</span>
+  <span class="c-cyan">coop</span>: <span class="c-mag">true</span>  <span class="c-dim"># Waterloo co-op program</span>`;
+  }
+  const pm = f.match(/^projects\/([\w-]+)(\.md)?$/);
+  if (pm) {
+    const p = R.projects.find(x=>x.id===pm[1]);
+    if (p) return `<span class="c-mag"># ${esc(p.name)}</span>
+<span class="c-dim">&gt; ${esc(p.sub)} · ${p.dates}</span>
+
+${p.bullets.map(b=>`<span class="c-green">-</span> ${esc(b)}`).join("\n")}`;
+  }
+  if (f==="skills.tf") return CMDS.terraform.fn([]);
+  if (/^certs/.test(f)) return CMDS.helm.fn([]);
+  return `cat: ${esc(f||"")}: No such file or directory\n<span class="c-dim">try</span> ${run("ls")}`;
+});
+
+def(["timeline","git"], "career as a gantt chart", () => {
+  const start=[2018,1], W=54; // one cell = 2 months
+  const idx = ym => { const [y,m]=ym.split("-").map(Number); return Math.floor(((y-start[0])*12+(m-1))/2); };
+  const lines = R.jobs.slice().reverse().map(j=>{
+    const a=idx(j.start), b=idx(j.end);
+    const bar = " ".repeat(a)+"█".repeat(Math.max(1,b-a+1));
+    return `<span data-cmd="kubectl describe job ${j.id}" class="c-cyan">${pad(j.id,11)}</span><span class="bar">${bar}</span>`;
+  });
+  let axis = ""; for (let y=2018;y<=2026;y++) axis += pad("'"+String(y).slice(2),6);
+  return `<div class="gantt" style="display:block">${lines.join("\n")}
+<span class="axis">${" ".repeat(11)}${axis}</span></div>
+<span class="c-dim">↳ ${R.years} years of continuous delivery. Click a lane to describe it.</span>`;
+});
+
+def(["contact","mail","hire"], "how to reach me", () =>
+`<span class="c-green">✓</span> email    <a href="mailto:${R.email}">${R.email}</a>
+<span class="c-green">✓</span> github   <a href="https://${R.github}" target="_blank" rel="noopener">${R.github}</a>
+<span class="c-green">✓</span> location ${R.location} <span class="c-dim">(remote-friendly)</span>
+<span class="c-green">✓</span> resume   ${run("pdf").replace(">pdf<",">download PDF<")}`);
+
+def(["theme"], "switch color scheme", (args) => {
+  const t = args[0];
+  if (!t) return `themes: ${THEMES.map(x=>x===document.documentElement.dataset.theme?`<span class="c-green">● ${x}</span>`:run("theme "+x)).join("   ")}`;
+  if (!THEMES.includes(t)) return `<span class="c-red">unknown theme</span> "${esc(t)}". options: ${THEMES.map(x=>run("theme "+x)).join(" ")}`;
+  setTheme(t); return `<span class="c-green">✓</span> theme set to <span class="b">${t}</span>`;
+});
+
+def(["skim","gui","exit","logout"], "switch to the plain, skimmable resume", () => { setTimeout(()=>setMode("skim"),250); return `<span class="c-dim">switching to skim mode…</span>`; });
+def(["man"], "the resume, as a man page", () => { setTimeout(()=>setMode("skim"),250); return `<span class="c-dim">Formatting patrick(1)…</span>`; });
+def(["pdf","print","open"], "print / save as PDF", () => { setTimeout(()=>window.print(),300); return `<span class="c-dim">opening print dialog — choose "Save as PDF"</span>`; });
+def(["clear","cls"], "clear the screen", () => { $("#out").innerHTML=""; return null; });
+def(["history"], "show command history", () => hist.map((h,i)=>`<span class="c-dim">${String(i+1).padStart(4)}</span>  ${run(h)}`).join("\n") || "<span class='c-dim'>(empty)</span>");
+def(["sudo"], "", (args) => {
+  if (args.join(" ").startsWith("hire")) return `[sudo] password for recruiter: ********
+<span class="c-green">✓ Access granted.</span> Opening a draft email…`+(setTimeout(()=>location.href=`mailto:${R.email}?subject=Let's%20talk`,700),"");
+  return `<span class="c-red">recruiter is not in the sudoers file.</span> This incident will be reported. <span class="c-dim">(try</span> ${run("sudo hire patrick")}<span class="c-dim">)</span>`;
+}, false);
+def(["rm"], "", () => `<span class="c-red">rm: refusing to remove '/'</span> <span class="c-dim">— we practice blameless postmortems here, not career-limiting commands.</span>`, false);
+def(["vim","vi","nano","emacs"], "", (_,c) => `<span class="c-dim">${c}: read-only filesystem. Also, nobody knows how to exit.</span>`, false);
+
+/* ════════════════ terminal engine ════════════════ */
+const out = $("#out"), input = $("#cmd"), screen = $("#screen");
+const PROMPT = `<span class="u">patrick</span><span class="c-dim">@</span><span class="p">career</span> <span class="c-dim">in</span> <span class="p">~/resume</span> <span class="g"> main</span> <span class="ctx">⎈ prod-us-west</span> <span class="arrow">❯</span>`;
+$("#live-prompt").innerHTML = PROMPT;
+const hist = []; let hIdx = 0; let busy = false; let skip = false;
+
+const COMPLETIONS = [
+  "help","neofetch","whoami","kubectl get jobs -n career",...R.jobs.map(j=>"kubectl describe job "+j.id),
+  "terraform plan -target=skills","helm list -n certs","ls","ls projects",...R.projects.map(p=>"cat projects/"+p.id+".md"),
+  "cat education.yaml","timeline","contact",...THEMES.map(t=>"theme "+t),"theme","skim","man patrick","pdf","clear","history","sudo hire patrick",
+];
+
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+
+function exec(raw){
+  const line = raw.trim().replace(/\s+/g," ");
+  const block = document.createElement("div"); block.className="entry";
+  block.innerHTML = `<div class="prompt">${PROMPT} <span class="cmdtext">${esc(line)}</span></div>`;
+  if (line) { hist.push(line); hIdx = hist.length; }
+  const [name,...args] = line.split(" ");
+  const key = (name||"").toLowerCase();
+  let html = "";
+  if (!line) html = null;
+  else if (CMDS[key]) html = CMDS[key].fn(args.map(a=>a), key);
+  else {
+    const best = Object.keys(CMDS).map(k=>[k,lev(k,key)]).sort((a,b)=>a[1]-b[1])[0];
+    html = `zsh: command not found: <span class="c-red">${esc(name)}</span>` + (best && best[1]<=2 ? `\n<span class="c-dim">did you mean</span> ${run(USAGE[best[0]]||best[0])}<span class="c-dim">?</span>` : `\n<span class="c-dim">type</span> ${run("help")}`);
+  }
+  if (key==="clear"||key==="cls") { return; }
+  if (html !== null) { const o=document.createElement("div"); o.className="out"; o.innerHTML=html; block.appendChild(o); }
+  out.appendChild(block);
+  syncTabs(line);
+  requestAnimationFrame(()=>screen.scrollTop = screen.scrollHeight);
+}
+
+/* type a command visibly, then run it (used by clicks + boot sequence) */
+async function typeAndRun(cmd, speed=22){
+  if (busy) return; busy = true; input.value=""; updateGhost();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const ch of cmd) { if (skip||reduce) break; input.value += ch; await new Promise(r=>setTimeout(r,speed+Math.random()*25)); }
+  input.value = ""; exec(cmd); busy = false; updateGhost();
+}
+
+function suggestion(v){
+  if (!v) return "";
+  const pool = [...hist.slice().reverse(), ...COMPLETIONS];
+  const hit = pool.find(c=>c.startsWith(v) && c!==v);
+  return hit ? hit.slice(v.length) : "";
+}
+function updateGhost(){ const v=input.value; $("#ghost-typed").textContent=v; $("#ghost-rest").textContent=suggestion(v); }
+
+input.addEventListener("input", updateGhost);
+input.addEventListener("keydown", e=>{
+  if (e.key==="Enter") { const v=input.value; input.value=""; updateGhost(); exec(v); }
+  else if ((e.key==="Tab"||e.key==="ArrowRight") && $("#ghost-rest").textContent && input.selectionStart===input.value.length) {
+    e.preventDefault(); input.value += $("#ghost-rest").textContent; updateGhost();
+  } else if (e.key==="Tab") e.preventDefault();
+  else if (e.key==="ArrowUp") { e.preventDefault(); if (hIdx>0) { hIdx--; input.value=hist[hIdx]; updateGhost(); } }
+  else if (e.key==="ArrowDown") { e.preventDefault(); if (hIdx<hist.length-1) { hIdx++; input.value=hist[hIdx]; } else { hIdx=hist.length; input.value=""; } updateGhost(); }
+  else if (e.key==="l" && e.ctrlKey) { e.preventDefault(); out.innerHTML=""; }
+});
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") skip=true; });
+screen.addEventListener("click", e=>{
+  const t = e.target.closest("[data-cmd]");
+  if (t) { e.preventDefault(); typeAndRun(t.dataset.cmd, 12); return; }
+  if (!window.getSelection().toString() && !e.target.closest("a")) input.focus({preventScroll:true});
+});
+
+/* chips, tabs, quick-nav all just type commands */
+const CHIPS = ["help","neofetch","kubectl get jobs -n career","terraform plan -target=skills","helm list -n certs","ls projects","timeline","contact","theme","man patrick"];
+$("#chips").innerHTML = CHIPS.map(c=>`<button class="chip" data-run="${c}"><span class="dollar">$</span> ${c}</button>`).join("");
+const NAV = [["whoami","neofetch"],["experience","kubectl get jobs -n career"],["projects","ls projects"],["skills","terraform plan -target=skills"],["certifications","helm list -n certs"],["education","cat education.yaml"],["timeline","timeline"],["contact","contact"]];
+$("#nav").innerHTML = NAV.map(([l,c])=>`<button data-run="${c}"><span>${l}</span><span class="c">${c}</span></button>`).join("");
+document.addEventListener("click", e=>{ const b=e.target.closest("[data-run]"); if (b) { if (document.body.dataset.mode!=="term") setMode("term"); typeAndRun(b.dataset.run, 14); } });
+function syncTabs(line){
+  document.querySelectorAll(".tab").forEach(t=>{
+    const first = t.dataset.run.split(" ")[0];
+    t.classList.toggle("on", line.startsWith(first) || (first==="neofetch"&&/^whoami/.test(line)));
+  });
+}
+
+/* ════════════════ mode + theme ════════════════ */
+function setMode(m){
+  document.body.dataset.mode = m;
+  $("#m-term").setAttribute("aria-pressed", m==="term"); $("#m-skim").setAttribute("aria-pressed", m==="skim");
+  history.replaceState(null,"", m==="skim" ? "#skim" : location.pathname+location.search);
+  if (m==="term") setTimeout(()=>input.focus({preventScroll:true}),50); else window.scrollTo({top:0});
+}
+function setTheme(t){ document.documentElement.dataset.theme=t; $("#theme-name").textContent=t; try{localStorage.setItem("theme",t)}catch{} }
+$("#m-term").onclick=()=>setMode("term"); $("#m-skim").onclick=()=>setMode("skim");
+$("#to-skim").onclick=e=>{e.preventDefault();setMode("skim")};
+$("#b-theme").onclick=()=>{ const i=THEMES.indexOf(document.documentElement.dataset.theme); setTheme(THEMES[(i+1)%THEMES.length]); };
+$("#b-pdf").onclick=()=>window.print();
+try{ const t=localStorage.getItem("theme"); if (THEMES.includes(t)) setTheme(t); }catch{}
+
+/* clock in tmux bar */
+const tick=()=>{ const d=new Date(); $("#clock").textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); };
+tick(); setInterval(tick, 30000);
+
+/* ════════════════ skim / print view ════════════════ */
+function renderSkim(){
+  const tagify = a => a.map(x=>`<span class="tag">${esc(x)}</span>`).join("");
+  const skills = R.skills.map(s=>`<dt>${esc(s.label)}</dt><dd>${
+    s.groups ? Object.entries(s.groups).map(([g,v])=>`<span class="tag grp">${g.toUpperCase()}</span>${tagify(v)}`).join("") : tagify(s.items)}</dd>`).join("");
+  const job = j => `<div class="job"><div class="job-top"><span class="job-co">${esc(j.company)}</span><span class="job-date">${fmt(j.start)} – ${fmt(j.end)}</span></div><div class="job-role">${esc(j.role)}</div><ul>${j.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`;
+  const proj = p => `<div class="job"><div class="job-top"><span class="job-co">${esc(p.name)}</span><span class="job-date">${p.dates}</span></div><div class="job-role">${esc(p.sub)}</div><ul>${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`;
+  $("#skim").innerHTML = `
+  <article class="paper">
+    <div class="man-head"><span>COCKWELL(1)</span><span>Career Manual</span><span>COCKWELL(1)</span></div>
+    <div class="hero">
+      <div>
+        <h1>${R.name}</h1>
+        <div class="role">${esc(R.title)}</div>
+        <div class="contact"><span>${R.location}</span><a href="mailto:${R.email}">${R.email}</a><a href="https://${R.github}">${R.github}</a><a href="https://${R.site}">${R.site}</a></div>
+      </div>
+      <div class="stat"><div class="num">${R.years}</div><div class="lbl">years devops</div></div>
+    </div>
+    <section class="sec"><h2>SYNOPSIS<small>whoami</small></h2><p class="lede">${esc(R.bio)}</p></section>
+    <section class="sec exp"><h2>EXPERIENCE<small>kubectl get jobs</small></h2><div>${R.jobs.map(job).join("")}</div></section>
+    <section class="sec"><h2>SKILLS<small>terraform plan</small></h2><dl class="skills">${skills}</dl></section>
+    <section class="sec proj"><h2>PROJECTS<small>ls projects</small></h2><div>${R.projects.map(proj).join("")}</div></section>
+    <section class="sec keep"><h2>CERTIFICATIONS<small>helm list</small></h2><div class="certs">${R.certs.map(c=>`<div class="cert"><a href="${c.url}">${esc(c.name)}</a><span class="d">${fmt(c.date)}</span></div>`).join("")}</div></section>
+    <section class="sec keep"><h2>EDUCATION<small>cat education.yaml</small></h2><div class="job"><div class="job-top"><span class="job-co">${R.education.school}</span><span class="job-date">${R.education.years}</span></div><div class="job-role">${R.education.degree}</div></div></section>
+    <section class="sec keep"><h2>SEE ALSO</h2><div class="see-also">Interactive version: <a href="https://${R.site}">${R.site}</a> · Verified badges on <a href="https://www.credly.com">Credly</a></div></section>
+  </article>
+  <p class="skim-foot">prefer the fun version? <button onclick="setMode('term')">open the terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></p>`;
+}
+renderSkim();
+
+/* ════════════════ boot ════════════════ */
+(async function boot(){
+  if (location.hash==="#skim" || new URLSearchParams(location.search).get("mode")==="skim") { setMode("skim"); }
+  const hello = document.createElement("div"); hello.className="entry";
+  hello.innerHTML = `<div class="out c-dim">Last login: ${new Date().toDateString()} on ttys001 from <span class="c-cyan">your-browser</span></div>`;
+  out.appendChild(hello);
+  await typeAndRun("neofetch", 55);
+  await new Promise(r=>setTimeout(r, skip?0:500));
+  await typeAndRun("kubectl get jobs -n career", 30);
+  const tip = document.createElement("div"); tip.className="entry";
+  tip.innerHTML = `<div class="callout"><b>Tip:</b> type a command, press <kbd>Tab</kbd> to autocomplete, or just click anything underlined. Prefer a normal resume? <a href="#skim" onclick="event.preventDefault();setMode('skim')">Skim mode</a> or <a href="#" onclick="event.preventDefault();window.print()">download the PDF</a>.</div>`;
+  out.appendChild(tip); screen.scrollTop = screen.scrollHeight;
+  if (document.body.dataset.mode==="term") input.focus({preventScroll:true});
+})();
+</script>
+</body>
+</html>
