@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell manifest</title>
+<meta name="claude:search" content="A resume website for a DevOps engineer designed as a skydiving dropzone: a live manifest board lists each job as a load, a paper jump logbook holds the work history, and a wrist altimeter counts down from exit altitude to landing as you scroll. Skills are a gear check of a parachute rig, projects are dive flow cards, and certifications sit on a reserve data card. It also prints to a clean two-page PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=Caveat:wght@600&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE  personal site with an insider's grin: a working dropzone on a busy Saturday, not a poster of a skydiver
+   IDEA   the jump day itself: the manifest TV in the hangar, the paper logbook, the rig on the packing mat, the wrist altimeter
+   PICTURE the manifest board (every job is a load, the next load has an open slot) and a live altimeter that unwinds 13,500 ft to 0 as you scroll
+   COLOUR sky that gets lighter as you descend, ending on grass; board charcoal with call-time green/amber/red; logbook buff paper and ballpoint blue; windsock orange as the one accent
+   TYPE   Barlow Condensed (signage and board) + Barlow; Patrick Hand for logbook entries; JetBrains Mono for numbers on instruments
+   LAYOUT laptop: modest name row over a full-width board; phone: name, then the board as a sideways scroller, altimeter shrinks to a pill */
+:root{color-scheme:light;
+--s1:#0a347f;--s2:#1550a8;--s3:#2f78d0;--s4:#5d9fdf;--s5:#93c6ee;--s6:#c8e3f6;--s7:#e4f1e4;--grass:#4a8a2c;--grass2:#3b7322;
+--ink:#0c2038;--soft:#3d5470;--tv:#121518;--tv2:#1b2025;--tvl:#2b333b;--tvink:#e8eef3;--tvdim:#8c99a6;
+--go:#3fd07a;--amb:#ffbf2e;--red:#ff4a3d;--sock:#ff5a1f;
+--paper:#f4eedb;--paper2:#ebe3c9;--rule:#a9bfdc;--margin:#d65a4f;--pen:#1d3a9e;--card:#fffdf7}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--s1);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sock);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(32px,5vw,72px) max(4vw,16px)}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* section heads carry their altitude like a tape on the left */
+.sh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:end;margin-bottom:28px;color:var(--hd,#fff)}
+.sh .alt{grid-row:span 2;font:700 15px/1 "JetBrains Mono",monospace;border:2px solid currentColor;border-radius:8px;padding:8px 10px;text-align:center;white-space:nowrap}
+.sh .alt small{display:block;font:500 13px/1.2 Barlow,sans-serif;margin-top:4px;opacity:.85}
+.sh h2{font-size:clamp(34px,4.4vw,48px);font-weight:800}
+.sh p{margin:0;max-width:62ch;opacity:.9}
+
+/* ── EXIT: hero + manifest board ── */
+#exit{background:linear-gradient(var(--s1),var(--s2));color:#fff;padding-top:clamp(24px,3vw,40px)}
+.who{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:28px}
+.who h1{font-size:clamp(44px,6.4vw,76px);font-weight:800}
+.who .role{font:600 22px/1.2 "Barlow Condensed",sans-serif;color:#ffd2bf;margin-top:6px}
+.who .bio{margin:0;color:#dbe7f7;max-width:60ch}
+.contact{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:15px;color:#cfe0f5}
+.contact a{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35)}
+
+.tv{background:var(--tv);border-radius:14px;padding:10px;box-shadow:0 0 0 2px #050607,0 24px 48px -16px rgba(0,0,0,.6);color:var(--tvink)}
+.tvbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px 8px 10px;font-size:14px;color:var(--tvdim);border-bottom:1px solid var(--tvl)}
+.tvbar b{color:var(--tvink);font-weight:600}
+.tvbar .dz{font:800 22px/1 "Barlow Condensed",sans-serif;color:var(--tvink);margin-right:auto}
+.light{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--go);box-shadow:0 0 8px var(--go);margin-right:6px;vertical-align:1px}
+.pa{padding:8px;font:600 15px/1.3 Barlow,sans-serif;color:var(--amb);min-height:36px;display:flex;gap:10px;align-items:center}
+.pa .nav{margin-left:auto;display:none;gap:6px}
+.pa .nav button{width:44px;height:36px;border-radius:8px;border:1px solid var(--tvl);background:var(--tv2);color:var(--tvink)}
+.loads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.load{background:var(--tv2);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+button.load:hover{background:#222930}
+.lh{padding:10px 10px 8px;border-bottom:1px solid var(--tvl)}
+.lh .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.lh .no{font:800 24px/1 "Barlow Condensed",sans-serif}
+.call{font:700 15px/1 "JetBrains Mono",monospace;padding:4px 7px;border-radius:5px;white-space:nowrap}
+.call.landed{background:#2a3138;color:var(--tvdim);font-size:13px}
+.call.c20{background:var(--go);color:#062312}.call.c10{background:var(--amb);color:#2b1d00}.call.c5{background:var(--red);color:#fff}
+.lh .ac{font-size:13px;color:var(--tvdim);margin-top:6px}
+.lh .co{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin-top:4px}
+.lh .dt{font:500 12.5px/1.3 "JetBrains Mono",monospace;color:var(--tvdim);margin-top:3px}
+.slots{list-style:none;margin:0;padding:4px 0;flex:1}
+.slots li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding:5px 10px;font-size:14px;line-height:1.25;border-bottom:1px dashed #262d34}
+.slots li:last-child{border-bottom:0}
+.code{font:700 11.5px/1 "JetBrains Mono",monospace;padding:3px 5px;border-radius:4px;background:#2e3740;color:#cfe0ee;align-self:start;margin-top:2px;min-width:34px;text-align:center}
+.code.LO{background:var(--sock);color:#fff}
+.slots .m{grid-column:2;font-size:12.5px;color:var(--tvdim)}
+.slots .open{color:var(--tvdim);font-style:italic}
+.lf{padding:8px 10px;font:500 12.5px/1 "JetBrains Mono",monospace;color:var(--tvdim);border-top:1px solid var(--tvl);display:flex;justify-content:space-between}
+.load.next{box-shadow:inset 0 0 0 2px var(--go)}
+.load.next .lf a{color:var(--tv);background:var(--go);padding:8px 10px;border-radius:6px;text-decoration:none;font:700 14px/1 Barlow,sans-serif}
+.note{font-size:13.5px;color:#b9cdea;margin:12px 2px 0}
+
+/* ── FREEFALL: logbook ── */
+#logbook{background:linear-gradient(var(--s2),var(--s3))}
+.book{background:var(--paper);border-radius:6px 6px 10px 10px;box-shadow:0 2px 0 var(--paper2),0 4px 0 #ddd3b4,0 20px 40px -16px rgba(0,0,0,.5);overflow:hidden}
+.bookhd{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:14px 20px;background:#203b2c;color:#eadfb8;font:700 18px/1.2 "Barlow Condensed",sans-serif}
+.bookhd span{font:500 14px/1.2 Barlow,sans-serif;color:#c9c09c}
+.lscroll{overflow-x:auto}
+table.log{width:100%;border-collapse:collapse;font-size:14px;background:repeating-linear-gradient(var(--paper) 0 31px,var(--rule) 31px 32px)}
+.log th{font:700 13px/1.2 "Barlow Condensed",sans-serif;color:#5b4f33;text-align:left;padding:10px 10px;border-bottom:2px solid #8c7d58;border-right:1px solid #c9bb93;vertical-align:bottom;background:var(--paper2)}
+.log td{padding:10px;border-right:1px solid #c9bb93;vertical-align:top;border-bottom:2px solid #c9bb93}
+.log th:first-child,.log td:first-child{border-right:2px solid var(--margin)}
+.log td.hw{font:19px/1.35 "Patrick Hand",cursive;color:var(--pen);white-space:nowrap}
+.log td.rmk{font:18px/1.4 "Patrick Hand",cursive;color:var(--pen);min-width:340px}
+.rmk>b{font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink);display:block}
+.rmk>i{font-style:normal;color:#5b4f33;font:500 14px/1.3 Barlow,sans-serif;display:block;margin-bottom:4px}
+.rmk ul{margin:2px 0 0;padding-left:18px}
+.log td.sig{width:150px;position:relative}
+.scrawl{font:600 26px/1 Caveat,cursive;color:var(--pen);transform:rotate(-6deg);display:inline-block}
+.stamp{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:3px double #b23a48;color:#b23a48;font:700 11px/1.1 "Barlow Condensed",sans-serif;text-align:center;transform:rotate(-14deg);margin-top:10px;opacity:.85;mix-blend-mode:multiply}
+.stamp em{font:700 17px/1 "JetBrains Mono",monospace;font-style:normal;display:block}
+tr.hit{background:rgba(255,191,46,.28)}
+tr.hit .stamp{animation:thunk .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes thunk{0%{transform:rotate(-30deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:.85}}
+
+/* ── BREAK-OFF: dive flows (projects) ── */
+#dives{background:linear-gradient(var(--s3),var(--s4))}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.dcard{background:var(--card);border-radius:14px;padding:18px 18px 14px;position:relative;box-shadow:0 14px 28px -14px rgba(5,25,60,.55);border:1px solid #d8d2bf}
+.dcard::before{content:"";position:absolute;top:12px;right:14px;width:16px;height:16px;border-radius:50%;background:var(--s3);box-shadow:inset 0 0 0 4px var(--card),0 0 0 2px #b9b29a}
+.dcard h3{font-size:25px;font-weight:800;padding-right:24px}
+.dcard .meta{font:500 13px/1.3 "JetBrains Mono",monospace;color:var(--soft);margin:6px 0 12px}
+.pt{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px solid #ece6d4}
+.pt svg{width:64px;height:64px;background:#eef5fb;border-radius:8px}
+.pt b{font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--sock);display:block;margin-bottom:2px}
+.pt span{font-size:15.5px;line-height:1.4}
+.dcard .bo{margin-top:6px;padding-top:10px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;font:600 14px/1 "Barlow Condensed",sans-serif}
+
+/* ── WAVE-OFF: gear check (skills) ── */
+#gear{background:linear-gradient(var(--s4),var(--s5));--hd:var(--ink)}
+.gear{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.mat{background:#3c4a3f;border-radius:14px;padding:20px;position:sticky;top:20px;box-shadow:inset 0 0 0 6px #33403a}
+.mat svg{width:100%;height:auto;display:block}
+.mat .part{transition:filter .2s,opacity .2s}
+.gear.focus .mat .part{opacity:.35}
+.gear.focus .mat .part.on{opacity:1;filter:drop-shadow(0 0 6px #ffd84a)}
+.pin{margin-top:14px;width:100%;min-height:48px;border-radius:10px;border:0;background:var(--sock);color:#fff;font:700 19px/1 "Barlow Condensed",sans-serif}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.chk{background:var(--card);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 14px;border:2px solid transparent;cursor:default}
+.chk.on{border-color:var(--sock)}
+.box{width:30px;height:30px;border-radius:7px;border:2px solid var(--ink);grid-row:span 3;display:grid;place-items:center;font:700 20px/1 Barlow,sans-serif;color:#fff}
+.chk.ok .box{background:var(--grass);border-color:var(--grass)}
+.chk h3{font-size:22px;font-weight:700}
+.chk h3 small{font:500 14px/1 Barlow,sans-serif;color:var(--soft);margin-left:8px}
+.chk p{margin:0;font-size:15px;color:var(--soft)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tags span{font:500 13.5px/1 "JetBrains Mono",monospace;background:#eaf2f8;border:1px solid #c6d9ea;padding:5px 7px;border-radius:5px}
+.tags span.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ── CANOPY: licenses & ratings ── */
+#ratings{background:linear-gradient(var(--s5),var(--s6));--hd:var(--ink)}
+.lic{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.lcard{aspect-ratio:1.586;max-width:480px;border-radius:16px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#0f4fa8 0 55%,#0b3a80 55% 100%);position:relative;overflow:hidden;box-shadow:0 18px 32px -14px rgba(5,25,60,.6)}
+.lcard::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.18) 50%,transparent 60%)}
+.lcard .cls{position:absolute;right:18px;top:12px;font:800 92px/1 "Barlow Condensed",sans-serif;color:var(--sock)}
+.lcard .k{font:600 12.5px/1 Barlow,sans-serif;color:#bcd2f0;margin-top:10px}
+.lcard .v{font:700 21px/1.15 "Barlow Condensed",sans-serif}
+.lcard .num{font:700 17px/1 "JetBrains Mono",monospace;letter-spacing:.04em}
+.lcard .rt{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;max-width:75%}
+.lcard .rt span{font:700 12.5px/1 "JetBrains Mono",monospace;background:rgba(255,255,255,.16);padding:4px 6px;border-radius:4px}
+.dcardx{background:#fff;border:2px solid var(--ink);border-radius:4px}
+.dcardx h3{font-size:20px;padding:10px 14px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dcardx h3 span{font:500 13.5px/1.2 Barlow,sans-serif;color:var(--soft);align-self:center}
+table.data{width:100%;border-collapse:collapse;font-size:15px}
+.data th{font:700 13px/1.1 "Barlow Condensed",sans-serif;text-align:left;padding:8px 10px;border-bottom:1px solid var(--ink);background:#f3f6f9}
+.data td{padding:9px 10px;border-bottom:1px solid #d5dee8;vertical-align:middle}
+.data td.d{font:500 14px/1 "JetBrains Mono",monospace;white-space:nowrap}
+.seal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d5dbe0,#8e979f);color:#2d343a;font:700 11px/1 "JetBrains Mono",monospace;box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+
+/* ── PATTERN: ground school (education) ── */
+#ground{background:linear-gradient(var(--s6),var(--s7));--hd:var(--ink)}
+.fjc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px 28px;align-items:center;background:var(--card);border-radius:14px;padding:22px 26px;border:1px solid #d8d2bf}
+.fjc .yr{font:800 48px/1 "Barlow Condensed",sans-serif;color:var(--sock)}
+.fjc h3{font-size:30px;font-weight:800}
+.fjc p{margin:2px 0 0;color:var(--soft)}
+.fjc .ok{font:600 32px/1 Caveat,cursive;color:var(--pen);transform:rotate(-5deg);text-align:center}
+.fjc .ok small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--soft);transform:none}
+
+/* ── LANDING ── */
+#landing{background:var(--grass);color:#fff;padding-top:0;padding-bottom:28px}
+.scene{display:block;width:calc(100% + 2*max(4vw,16px));margin-inline:calc(-1*max(4vw,16px));height:clamp(110px,15vw,216px)}
+.land{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 40px;align-items:center;padding-top:20px}
+.land h2{font-size:clamp(40px,5.6vw,64px);font-weight:800}
+.land p{color:#e2f0d6;max-width:52ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.cta a{min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:10px;background:#fff;color:var(--grass2);font:700 19px/1 "Barlow Condensed",sans-serif;text-decoration:none}
+.cta a.p{background:var(--sock);color:#fff}
+.beer{border-top:4px dashed #fff;padding-top:12px;font:600 15px/1.4 Barlow,sans-serif;color:#f1f8e9}
+.beer b{font:800 22px/1 "Barlow Condensed",sans-serif;display:block;margin-bottom:4px;color:#fff}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:36px;font-size:13.5px;color:#d3e7c4}
+.foot b{font:600 28px/1 Caveat,cursive;color:#fff}
+
+/* ── ALTIMETER (fixed) ── */
+.alti{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:16px;z-index:9;display:grid;justify-items:center;gap:6px;pointer-events:none}
+.alti .face{width:116px;height:116px;border-radius:50%;background:#16191c;box-shadow:0 0 0 5px #2c3238,0 0 0 7px #0b0d0f,0 14px 30px -8px rgba(0,0,0,.6);position:relative}
+.alti svg{width:100%;height:100%;display:block}
+.alti .rd{background:#0f1214;color:#d6f5d0;font:700 15px/1 "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;min-width:118px;text-align:center;box-shadow:0 0 0 2px #2c3238}
+.alti .ph{display:block;font:500 12px/1.2 Barlow,sans-serif;color:#a8b4be;margin-top:3px}
+.aud{pointer-events:auto;min-height:36px;border-radius:18px;border:0;background:#0f1214;color:#d6f5d0;font:600 13px/1 Barlow,sans-serif;padding:0 12px;box-shadow:0 0 0 2px #2c3238}
+.aud[aria-pressed=true]{background:var(--sock);color:#fff}
+
+/* ── narrow layouts ── */
+@media(max-width:1100px){
+ .pa .nav{display:flex}
+ .loads{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+ .load{flex:0 0 min(250px,78vw);scroll-snap-align:start}
+ .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:820px){
+ .who,.gear,.lic,.land{grid-template-columns:minmax(0,1fr)}
+ .mat{position:static;max-width:420px}
+ .cards{grid-template-columns:minmax(0,1fr)}
+ .fjc{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ body{font-size:16px}
+ .sh{grid-template-columns:minmax(0,1fr)}
+ .sh .alt{grid-row:auto;justify-self:start}
+ .alti .face{display:none}
+ .alti{bottom:10px;gap:4px}
+ .alti .rd{min-width:0;font-size:13px;padding:5px 8px}
+ .aud{min-height:30px;font-size:12px}
+ .log thead{display:none}
+ .log,.log tbody,.log tr,.log td{display:block;width:100%}
+ table.log{background:var(--paper)}
+ .log tr{border-bottom:3px solid #8c7d58;padding:10px 0;display:grid;grid-template-columns:1fr 1fr}
+ .log td{border:0!important;padding:4px 14px}
+ .log td.rmk,.log td.sig{grid-column:1/-1;min-width:0}
+ .log td[data-l]::before{content:attr(data-l);display:block;font:600 12px/1.2 Barlow,sans-serif;color:#7a6c48}
+ .log td.sig{display:flex;gap:16px;align-items:center}
+ .stamp{margin:0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}tr.hit .stamp{animation:none}.mat .part{transition:none}}
+
+/* ═══ PRINT: a clean two-page resume that keeps the logbook's bones ═══ */
+@media print{
+ @page{size:letter;margin:11mm 13mm}
+ html,body{background:#fff!important;color:#000;font-size:9.6pt;line-height:1.38}
+ *{box-shadow:none!important;text-shadow:none!important;animation:none!important}
+ .alti,.tv,.note,.scene,.mat,.pt svg,.lcard,.cta,.beer,.foot,.pa,.dcard::before,.sh .alt small{display:none!important}
+ .band,#exit,#logbook,#dives,#gear,#ratings,#ground,#landing{background:none!important;color:#000!important;padding:0!important;--hd:#000}
+ .wrap{max-width:none}
+ section{margin:0 0 9pt}
+ .who{display:block;margin:0 0 6pt;padding-bottom:6pt;border-bottom:2pt solid var(--sock)}
+ .who h1{font-size:26pt;color:#000}
+ .who .role{color:var(--sock);font-size:12.5pt;margin:0}
+ .who .bio{color:#222;margin-top:4pt;max-width:none}
+ .contact{color:#222;font-size:9pt;margin-top:3pt}
+ .contact a{border:0}
+ .sh{display:flex;align-items:baseline;gap:8pt;margin:0 0 4pt;color:#000;border-bottom:.75pt solid #000;padding-bottom:2pt}
+ .sh h2{font-size:14pt}
+ .sh p{display:none}
+ .sh .alt{order:2;margin-left:auto;border:0;padding:0;font-size:8pt;color:#777}
+ .book{box-shadow:none;border-radius:0;background:none}
+ .bookhd{display:none}
+ table.log{background:none;font-size:9pt}
+ .log thead{display:table-header-group}
+ .log th{background:none;border:0;border-bottom:.75pt solid #000;padding:2pt 4pt;font-size:8pt;color:#555}
+ .log td{border:0!important;border-bottom:.5pt solid #ccc!important;padding:4pt;color:#000}
+ .log td.hw{font:9pt/1.3 "JetBrains Mono",monospace;color:#333}
+ .log td.rmk{font:9.4pt/1.35 Barlow,sans-serif;color:#222;min-width:0}
+ .rmk>b{font-size:12pt}
+ .rmk>i{font-size:9pt;margin-bottom:1pt}
+ .log td.sig,.log th.sig,.log .ac,.log .loc,.log .jn,.log .ex{display:none}
+ .data td.d{font:9pt/1.2 "JetBrains Mono",monospace}
+ .fjc p{color:#222}
+ .log tr{break-inside:avoid}
+ .cards{display:block}
+ .dcard{border:0;border-left:2pt solid var(--sock);border-radius:0;padding:0 0 0 7pt;margin:0 0 6pt;break-inside:avoid;background:none}
+ .dcard h3{font-size:11.5pt;display:inline}
+ .dcard .meta{display:inline;margin-left:6pt;font-size:8pt}
+ .pt{display:block;border:0;padding:0 0 0 10pt;position:relative}
+ .pt::before{content:"•";position:absolute;left:0}
+ .pt b{display:none}
+ .pt span{font-size:9.2pt}
+ .dcard .bo{display:none}
+ .gear{display:block}
+ .checks{grid-template-columns:1fr 1fr;gap:3pt 14pt}
+ .chk{padding:0;border:0;display:block;break-inside:avoid;background:none}
+ .chk .box,.chk p{display:none}
+ .chk h3{font-size:10.5pt;display:inline}
+ .chk h3 small{font-size:8pt}
+ .tags{display:inline;margin:0}
+ .tags span{display:inline;background:none;border:0;padding:0;font:9pt/1.35 Barlow,sans-serif}
+ .tags span:not(:last-child)::after{content:", "}
+ .tags span.p{background:none;color:#000;font-weight:600}
+ .lic{display:block}
+ .dcardx{border:0}
+ .dcardx h3{display:none}
+ .data th{background:none;font-size:8pt;padding:2pt 4pt}
+ .data td{padding:2pt 4pt;font-size:9pt}
+ .seal,.data th:last-child,.data td:last-child{display:none}
+ .fjc{display:flex;gap:10pt;align-items:baseline;border:0;padding:0;background:none}
+ .fjc .yr{font-size:11pt;order:3;margin-left:auto;color:#000}
+ .fjc h3{font-size:11.5pt}
+ .fjc .ok{display:none}
+ #landing{display:none}
+ .sh{break-after:avoid}
+ .dcard,.chk{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<section class="band" id="exit" data-alt="13500" data-ph="Exit">
+ <div class="wrap">
+  <div class="who">
+   <div>
+    <h1>Patrick Cockwell</h1>
+    <div class="role">Senior DevOps &amp; Platform Engineer</div>
+    <div class="contact">
+     <span>Los Angeles, California</span>
+     <a href="mailto:pcockwell@gmail.com">pcockwell@gmail.com</a>
+     <a href="tel:+18055883391">+1 805 588 3391</a>
+     <a href="https://github.com/pcockwell">github.com/pcockwell</a>
+    </div>
+   </div>
+   <p class="bio">Eight-plus years running cloud infrastructure, developer enablement and automated tooling across AWS, GCP, Kubernetes and Terraform. I make engineering teams faster, platforms steadier, and observability something people actually use.</p>
+  </div>
+
+  <div class="tv" aria-label="Manifest board">
+   <div class="tvbar">
+    <span class="dz">Manifest</span>
+    <span><span class="light"></span><b>DZ open</b></span>
+    <span>Surface <b>8 kt SW</b></span>
+    <span>Uppers <b>270° @ 32 kt</b></span>
+    <span>Jump run <b>270°</b></span>
+    <span>Clouds <b>none below 14,000</b></span>
+    <span class="mono"><b id="clock">--:--</b></span>
+   </div>
+   <div class="pa"><span id="pa" aria-live="polite">Load 6, this is your 20-minute call. One slot open.</span>
+    <span class="nav"><button type="button" id="prev" aria-label="Earlier loads">‹</button><button type="button" id="next" aria-label="Later loads">›</button></span></div>
+   <div class="loads" id="loads"></div>
+  </div>
+  <p class="note">Tap a landed load to open its logbook entry. Jump numbers, aircraft, tail and licence numbers are invented for the mock-up.</p>
+ </div>
+</section>
+
+<section class="band" id="logbook" data-alt="12000" data-ph="Freefall">
+ <div class="wrap">
+  <div class="sh"><div class="alt">12,000 ft<small>freefall</small></div><h2>Logbook</h2><p>Every job, logged the way jumpers log a jump: what, where, how long, and who signed for it.</p></div>
+  <div class="book">
+   <div class="bookhd">Experience <span>Vol. 3 · entries in ink</span></div>
+   <div class="lscroll">
+    <table class="log">
+     <thead><tr><th class="jn">Jump no.</th><th>Date</th><th class="loc">Location</th><th class="ac">Aircraft</th><th class="ex">Exit</th><th>Delay</th><th>Type of jump &amp; remarks</th><th class="sig">Verified</th></tr></thead>
+     <tbody id="logrows"></tbody>
+    </table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="dives" data-alt="5500" data-ph="Break-off">
+ <div class="wrap">
+  <div class="sh"><div class="alt">5,500 ft<small>break-off</small></div><h2>Dive flows</h2><p>Recent projects, briefed like a planned skydive: each point is something that got built.</p></div>
+  <div class="cards" id="cards"></div>
+ </div>
+</section>
+
+<section class="band" id="gear" data-alt="4500" data-ph="Wave off">
+ <div class="wrap">
+  <div class="sh"><div class="alt">4,500 ft<small>wave off</small></div><h2>Gear check</h2><p>The kit I jump with. Hover an item to find it on the rig, or run the pin check.</p></div>
+  <div class="gear" id="gearwrap">
+   <div class="mat">
+    <svg viewBox="0 0 320 380" role="img" aria-label="Skydiving rig seen from the back with helmet">
+     <defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#0c7f84"/><stop offset="1" stop-color="#0a6569"/></linearGradient></defs>
+     <ellipse cx="160" cy="360" rx="110" ry="12" fill="#2d3830"/>
+     <g class="part" data-p="k8s"><rect x="62" y="30" width="196" height="318" rx="34" fill="url(#cg)"/><rect x="62" y="30" width="22" height="318" rx="11" fill="#08585c"/><rect x="236" y="30" width="22" height="318" rx="11" fill="#08585c"/>
+      <path d="M84 40 C60 20 40 26 36 50 L52 60 Z M236 40 C260 20 280 26 284 50 L268 60 Z" fill="#1b1f22"/></g>
+     <g class="part" data-p="res"><path d="M84 42 H236 V150 H84 Z" fill="#0e9aa0"/><path d="M84 150 L160 120 L236 150 Z" fill="#11b0b6"/><rect x="146" y="124" width="28" height="18" rx="4" fill="#ff5a1f"/><text x="160" y="137" font-size="11" text-anchor="middle" fill="#fff" font-family="Barlow Condensed" font-weight="700">R</text></g>
+     <g class="part" data-p="aad"><rect x="130" y="66" width="60" height="28" rx="5" fill="#16191c"/><text x="160" y="85" font-size="13" text-anchor="middle" fill="#7dff9a" font-family="JetBrains Mono" font-weight="700">ON</text></g>
+     <g class="part" data-p="main"><path d="M84 158 H236 V316 C236 330 224 340 210 340 H110 C96 340 84 330 84 316 Z" fill="#0b878c"/><path d="M84 230 L160 256 L236 230" fill="none" stroke="#076b70" stroke-width="4"/><path d="M160 158 V256" stroke="#076b70" stroke-width="3"/></g>
+     <g class="part" data-p="lang"><rect x="128" y="290" width="64" height="44" rx="10" fill="#08585c"/><circle cx="160" cy="300" r="11" fill="#ff5a1f"/><circle cx="156" cy="296" r="3" fill="#ffb08f"/></g>
+     <g class="part" data-p="ai"><path d="M14 132 C14 98 38 82 66 86 C60 104 60 132 66 150 L20 150 C16 146 14 140 14 132 Z" fill="#e9eef2"/><rect x="34" y="104" width="18" height="10" rx="3" fill="#16191c"/><circle cx="40" cy="109" r="2" fill="#7dff9a"/></g>
+     <g class="part" data-p="radio"><rect x="270" y="98" width="34" height="56" rx="6" fill="#1b1f22"/><rect x="276" y="106" width="22" height="14" rx="2" fill="#7dff9a" opacity=".8"/><path d="M296 98 V72" stroke="#1b1f22" stroke-width="4" stroke-linecap="round"/></g>
+    </svg>
+    <button type="button" class="pin" id="pinbtn">Run pin check</button>
+   </div>
+   <ul class="checks" id="checks"></ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="ratings" data-alt="3000" data-ph="Under canopy">
+ <div class="wrap">
+  <div class="sh"><div class="alt">3,000 ft<small>canopy open</small></div><h2>Licenses &amp; ratings</h2><p>Certifications, kept current like a reserve repack: each one dated and sealed.</p></div>
+  <div class="lic">
+   <div class="lcard" aria-label="License card">
+    <div class="cls">D</div>
+    <div class="k">Licensed jumper</div><div class="v">Patrick Cockwell</div>
+    <div class="k">Class</div><div class="v">Senior DevOps &amp; Platform</div>
+    <div class="k">Licence no.</div><div class="num">D-2018-0805</div>
+    <div class="rt" id="rt"></div>
+   </div>
+   <div class="dcardx">
+    <h3>Reserve data card <span>Work performed, most recent first</span></h3>
+    <div class="scroll"><table class="data"><thead><tr><th>Date</th><th>Issuer</th><th>Certification</th><th>Seal</th></tr></thead><tbody id="certs"></tbody></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="ground" data-alt="1000" data-ph="Landing pattern">
+ <div class="wrap">
+  <div class="sh"><div class="alt">1,000 ft<small>pattern</small></div><h2>Ground school</h2><p>Where it started: the long first-jump course.</p></div>
+  <div class="fjc">
+   <div class="yr">2009</div>
+   <div><h3>University of Waterloo</h3><p>Bachelor of Software Engineering (BSE), 2009 to 2015. Languages on the radio: English (native), French (fluent), German (basic).</p></div>
+   <div class="ok">cleared solo<small>2015</small></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="landing" data-alt="0" data-ph="Landed">
+ <svg class="scene" viewBox="0 0 1200 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <rect width="1200" height="120" fill="#e4f1e4"/>
+  <rect y="118" width="1200" height="62" fill="#4a8a2c"/>
+  <path d="M0 118 C300 112 900 124 1200 116 V130 H0 Z" fill="#5c9a3a"/>
+  <g transform="translate(820 0)"><path d="M0 120 V58 L120 30 L240 58 V120 Z" fill="#c9cfd4"/><path d="M0 58 L120 30 L240 58 V70 L120 42 L0 70 Z" fill="#9aa4ad"/><rect x="96" y="76" width="70" height="44" fill="#2a3238"/><rect x="18" y="80" width="58" height="18" rx="2" fill="#1b2025"/><text x="47" y="93" font-size="11" text-anchor="middle" fill="#ffbf2e" font-family="Barlow Condensed" font-weight="700">MANIFEST</text></g>
+  <g transform="translate(300 120)"><path d="M0 0 V-80" stroke="#7d8a94" stroke-width="4"/><path d="M2 -78 L74 -70 L74 -56 L2 -50 Z" fill="#ff5a1f"/><path d="M26 -76 V-52 M50 -73 V-54" stroke="#fff" stroke-width="7"/></g>
+  <ellipse cx="560" cy="150" rx="60" ry="16" fill="none" stroke="#e8f3dc" stroke-width="3" stroke-dasharray="6 6"/><circle cx="560" cy="150" r="4" fill="#ff5a1f"/>
+ </svg>
+ <div class="wrap land">
+  <div>
+   <h2>Manifest me on your next load.</h2>
+   <p>Looking for a senior DevOps, platform or observability engineer? There’s a slot open. I’ll bring the gear check.</p>
+   <div class="cta"><a class="p" href="mailto:pcockwell@gmail.com">Email pcockwell@gmail.com</a><a href="tel:+18055883391">Call +1 805 588 3391</a><a href="https://github.com/pcockwell">GitHub</a></div>
+  </div>
+  <div class="beer"><b>Beer line</b>Tradition says every first owes the dropzone beer. First time hiring a skydiver? The first round’s on me.</div>
+ </div>
+ <div class="wrap foot"><b>Blue skies.</b><span>Prints as a plain two-page resume: use your browser’s Print to PDF.</span></div>
+</section>
+
+<div class="alti" aria-hidden="false">
+ <div class="face"><svg viewBox="0 0 132 132" id="dial" aria-hidden="true"></svg></div>
+ <div class="rd"><span id="altv">13,500 ft</span><span class="ph" id="altp">Exit</span></div>
+ <button type="button" class="aud" id="aud" aria-pressed="false">Audible off</button>
+</div>
+
+<script>
+{
+const jobs=[
+ {n:5,jump:1043,co:'NoBS Tech',role:'Senior Observability Engineer',from:'Dec 2025',to:'Apr 2026',ac:'King Air',tail:'N26NB',loc:'Remote',delay:'4 mo',
+  g:[['FS','Datadog',['Collection','Alerting','Cost']],['FF','AI tooling',['Claude Code','Custom workflows']]],
+  b:['Enhanced <b>Datadog</b> data collection, visibility and alerting across several concurrent client engagements','Found and shipped cost-optimization strategies for Datadog monitoring','Introduced AI-assisted development tooling and built custom internal workflows']},
+ {n:4,jump:871,co:'ReMatter Inc.',role:'Senior DevOps Engineer',from:'Jul 2024',to:'Aug 2025',ac:'Caravan',tail:'N24RM',loc:'Remote',delay:'1 yr 1 mo',
+  g:[['FF','GitOps',['ArgoCD']],['FS','Observability',['Grafana','Prometheus','Loki','Mimir','Tempo','Alertmanager','AllQuiet']],['COACH','Infra assessment',['Every DevOps domain']]],
+  b:['Modernized developer infrastructure by deploying <b>ArgoCD</b> for GitOps application management','Architected the observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet','Led a company-wide infrastructure assessment with strategic recommendations across all DevOps domains']},
+ {n:3,jump:602,co:'Activision Blizzard Media',role:'Senior DevOps Engineer',from:'Aug 2021',to:'Jul 2024',ac:'Twin Otter',tail:'N21AB',loc:'Los Angeles',delay:'2 yr 11 mo',
+  g:[['FS','CI/CD',['Pipelines','Test infra']],['WS','IaC',['Terraform','Terragrunt']],['FF','Kubernetes',['Kustomize','Helm','ArgoCD']]],
+  b:['Built and ran CI/CD pipelines and infrastructure for testing and deploying code at scale','Standardized infrastructure management on <b>Terraform</b> and <b>Terragrunt</b>','Managed distributed compute on <b>Kubernetes</b> with Kustomize, Helm and ArgoCD']},
+ {n:2,jump:389,co:'Freefall Consulting Inc.',role:'Owner, contractor, developer',from:'Jun 2020',to:'Jul 2021',ac:'Cessna 182',tail:'N20FF',loc:'Remote',delay:'1 yr 1 mo',
+  g:[['FF','edX open source',['Python','JavaScript']],['H&P','Client IaC',['Terraform modules']]],
+  b:['Contributed to the <b>edX</b> open-source platform, the LMS behind MIT, Harvard and others','Provisioned and codified client architectures as reusable Terraform modules']},
+ {n:1,jump:214,co:'Flyr Inc.',role:'Data / DevOps Engineer',from:'May 2018',to:'Mar 2020',ac:'Cessna 208',tail:'N18FY',loc:'Remote',delay:'1 yr 10 mo',
+  g:[['FS','ETL platform',['Python','SQL','BigQuery']],['WS','GCP infra',['Terraform','GCP']]],
+  b:['Led development of the Flyr ETL data platform for high-throughput ingestion','Redesigned GCP resource architecture in <b>Terraform</b>, enabling on-demand client environments']}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip=s=>s.replace(/<\/?b>/g,'');
+
+/* manifest board */
+const slot=(c,name,m)=>`<li><span class="code ${c}">${esc(c)}</span><span>${esc(name)}</span>${m?`<span class="m">${esc(m)}</span>`:''}</li>`;
+const nextLoad=`<div class="load next" id="L6"><div class="lh"><div class="top"><span class="no" id="lno">Load 6</span><span class="call c20" id="call">20:00</span></div>
+ <div class="ac">Twin Otter · 13,500 ft</div><div class="co">Your team</div><div class="dt">Now boarding: 2027</div></div>
+ <ul class="slots">${slot('LO','Cockwell, P.','Senior DevOps & Platform')}${slot('FS','Your platform team','n-way, any size')}<li><span class="code">—</span><span class="open">open slot</span></li><li><span class="code">—</span><span class="open">open slot</span></li></ul>
+ <div class="lf"><span>20/22</span><a href="#landing">Manifest me</a></div></div>`;
+document.getElementById('loads').innerHTML=nextLoad+jobs.map(j=>`<button type="button" class="load" data-n="${j.n}" aria-label="Load ${j.n}, ${esc(j.co)}, open logbook entry">
+ <div class="lh"><div class="top"><span class="no">Load ${j.n}</span><span class="call landed">Landed</span></div>
+ <div class="ac">${esc(j.ac)} · ${esc(j.tail)}</div><div class="co">${esc(j.co)}</div><div class="dt">${esc(j.from)} – ${esc(j.to)}</div></div>
+ <ul class="slots">${slot('LO','Cockwell, P.',j.role)}${j.g.map(g=>slot(g[0],g[1],g[2].length+'-way · '+g[2].join(', '))).join('')}</ul>
+ <div class="lf"><span>Jump ${j.jump}</span><span>${esc(j.delay)}</span></div></button>`).join('');
+
+/* logbook */
+document.getElementById('logrows').innerHTML=jobs.map(j=>`<tr id="jump-${j.n}">
+ <td class="hw jn" data-l="Jump no.">${j.jump}</td><td class="hw" data-l="Date">${esc(j.from)} –<br>${esc(j.to)}</td>
+ <td class="hw loc" data-l="Location">${esc(j.loc)}</td><td class="hw ac" data-l="Aircraft">${esc(j.ac)}</td>
+ <td class="hw ex" data-l="Exit">13.5k</td><td class="hw" data-l="Delay">${esc(j.delay)}</td>
+ <td class="rmk"><b>${esc(j.co)}</b><i>${esc(j.role)}</i><ul>${j.b.map(x=>`<li>${x}</li>`).join('')}</ul></td>
+ <td class="sig"><span class="scrawl">signed off</span><span class="stamp">Verified<em>${j.jump}</em>log ok</span></td></tr>`).join('');
+for(const b of document.querySelectorAll('button.load')){b.addEventListener('click',()=>{
+ const r=document.getElementById('jump-'+b.dataset.n);r.scrollIntoView({block:'center'});
+ for(const x of document.querySelectorAll('tr.hit'))x.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');});}
+
+/* dive flows: tiny formation diagrams */
+const F={donut:[[20,32],[32,20],[44,32],[32,44]],line:[[12,32],[24,32],[40,32],[52,32]],star:[[32,14],[50,32],[32,50],[14,32]],zip:[[20,18],[36,26],[24,38],[40,46]],diamond:[[32,12],[20,30],[44,30],[32,48]]};
+const cols=['#ff5a1f','#1550a8','#ffbf2e','#0c7f84'];
+const form=k=>{const p=F[k];const lines=p.map((a,i)=>{const b=p[(i+1)%p.length];return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#9fb3c8" stroke-width="2"/>`}).join('');
+ return `<svg viewBox="0 0 64 64" aria-hidden="true">${k==='line'?'':lines}${p.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="6" fill="${cols[i]}"/><circle cx="${a[0]}" cy="${a[1]}" r="2.4" fill="#0c2038"/>`).join('')}</svg>`};
+const dives=[
+ {t:'Claude Code plugin marketplace',d:'Jan – Apr 2026',f:['star','zip','donut'],n:['Unipod','Zipper','Donut'],
+  p:['Configured a private GitHub repository as an internal Claude Code plugin marketplace','Built AI-enabled Claude Code and Claude Desktop skills and automated workflows for common company use cases','Taught engineers and non-technical teammates alike how to get real work out of AI tooling']},
+ {t:'Full-stack monitoring',d:'Jan – Aug 2025',f:['donut','diamond','line'],n:['Donut','Diamond','Open accordion'],
+  p:['Deployed the full stack: Prometheus, Alertmanager, Grafana, Loki, Mimir and Tempo','Built on-call rotation and alerting from scratch on AllQuiet','Ran observability enablement sessions for engineers and non-technical stakeholders']},
+ {t:'GitOps with ArgoCD',d:'Nov 2024 – Aug 2025',f:['line','star'],n:['Open accordion','Star'],
+  p:['Rolled out ArgoCD for continuous delivery across every environment and the ops tooling','Refactored and standardized Kubernetes manifests, eliminating configuration drift and redundancy']}];
+document.getElementById('cards').innerHTML=dives.map(d=>`<article class="dcard"><h3>${esc(d.t)}</h3><div class="meta">${esc(d.d)} · ${d.p.length} points</div>
+ ${d.p.map((x,i)=>`<div class="pt">${form(d.f[i])}<div><b>${String.fromCharCode(65+i)} · ${esc(d.n[i])}</b><span>${esc(x)}</span></div></div>`).join('')}
+ <div class="bo"><span>Break-off 4,500</span><span>Track 5 s, wave, pull</span></div></article>`).join('');
+
+/* gear check */
+const gear=[
+ {p:'main',h:'Main canopy',s:'Cloud',d:'Opens on every jump.',t:['*AWS','EKS','EC2','RDS','S3','Lambda','Route53','IAM','*GCP','GKE','BigQuery','Cloud Storage','IAM']},
+ {p:'res',h:'Reserve',s:'IaC & GitOps',d:'Packed by the book, sealed, ready to rebuild anything.',t:['Terraform','Terragrunt','Atlantis','Ansible']},
+ {p:'k8s',h:'Container & harness',s:'Kubernetes',d:'Holds the whole system together.',t:['Kubernetes','ArgoCD','Helm','Kustomize']},
+ {p:'aad',h:'AAD',s:'Observability',d:'Fires when something goes wrong and nobody noticed.',t:['Datadog','OpenTelemetry','Prometheus','Grafana','Loki','Mimir','Tempo','Pyroscope','PagerDuty','OnCall','AllQuiet']},
+ {p:'lang',h:'Pilot chute',s:'Languages',d:'What I throw first.',t:['Python','SQL','JavaScript','Terraform HCL','YAML','Bash']},
+ {p:'ai',h:'Audible in the helmet',s:'AI tools',d:'Talks to me the whole way down.',t:['Claude Code','Cursor','Notion AI']},
+ {p:'radio',h:'Radio',s:'Spoken',d:'Ground-to-air, in three languages.',t:['English (native)','French (fluent)','German (basic)']}];
+const gw=document.getElementById('gearwrap');
+document.getElementById('checks').innerHTML=gear.map(g=>`<li class="chk" data-p="${g.p}" tabindex="0"><span class="box" aria-hidden="true"></span><h3>${esc(g.h)}<small>${esc(g.s)}</small></h3><p>${esc(g.d)}</p>
+ <div class="tags">${g.t.map(x=>x[0]==='*'?`<span class="p">${esc(x.slice(1))}</span>`:`<span>${esc(x)}</span>`).join('')}</div></li>`).join('');
+const focusPart=p=>{gw.classList.toggle('focus',!!p);for(const e of gw.querySelectorAll('.part'))e.classList.toggle('on',e.dataset.p===p);for(const c of gw.querySelectorAll('.chk'))c.classList.toggle('on',c.dataset.p===p)};
+for(const c of gw.querySelectorAll('.chk')){c.addEventListener('mouseenter',()=>focusPart(c.dataset.p));c.addEventListener('focus',()=>focusPart(c.dataset.p));c.addEventListener('mouseleave',()=>focusPart(null));c.addEventListener('blur',()=>focusPart(null))}
+let pinT=null;
+document.getElementById('pinbtn').addEventListener('click',e=>{const btn=e.currentTarget;clearInterval(pinT);const cs=[...gw.querySelectorAll('.chk')];cs.forEach(c=>{c.classList.remove('ok');c.querySelector('.box').textContent=''});let i=0;btn.textContent='Checking…';
+ pinT=setInterval(()=>{if(i>=cs.length){clearInterval(pinT);focusPart(null);btn.textContent='Good to go. Run it again';return}const c=cs[i++];focusPart(c.dataset.p);c.classList.add('ok');c.querySelector('.box').textContent='✓'},matchMedia('(prefers-reduced-motion: reduce)').matches?20:450)});
+
+/* licenses */
+const certs=[['Apr 2026','Datadog','Datadog Certified: Fundamentals','DD'],['Feb 2026','Datadog','Datadog Certified: APM & Distributed Tracing','DD'],['Mar 2025','CNCF','OpenTelemetry Certified Associate (OTCA)','OT'],['Jun 2024','CNCF','Certified Kubernetes Application Developer (CKAD)','KD'],['Apr 2024','CNCF','Certified Kubernetes Administrator (CKA)','KA'],['Apr 2024','HashiCorp','Terraform Associate','TF']];
+document.getElementById('certs').innerHTML=certs.map(c=>`<tr><td class="d">${c[0]}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td><td><span class="seal">${c[3]}</span></td></tr>`).join('');
+document.getElementById('rt').innerHTML=['CKA','CKAD','TF-A','OTCA','DD-APM','DD-F'].map(x=>`<span>${x}</span>`).join('');
+
+/* clock + call countdown (20 min call shown at 20x speed) */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clk=document.getElementById('clock');const tick=()=>{clk.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};tick();setInterval(tick,15000);
+const call=document.getElementById('call'),pa=document.getElementById('pa'),lno=document.getElementById('lno');
+let t=1200,load=6,board=0;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+if(!reduce)setInterval(()=>{
+ if(board>0){board--;if(!board){load++;t=1200;lno.textContent='Load '+load;pa.textContent=`Load ${load-1} is gone. Load ${load}, this is your 20-minute call. Slot still open.`}return}
+ t-=1;call.className='call '+(t>600?'c20':t>300?'c10':'c5');call.textContent=t>0?fmt(t):'Boarding';
+ if(t===600)pa.textContent=`Load ${load}, this is your 10-minute call. Pin checks, please.`;
+ if(t===300)pa.textContent=`Load ${load}, 5-minute call. Meet the plane at the loading area.`;
+ if(t===0){pa.textContent=`Load ${load}, boarding now. Reverse exit order: belly groups last on, first out.`;board=120}
+},50);
+else call.textContent='20 min';
+const loadsEl=document.getElementById('loads');
+const step=d=>loadsEl.scrollBy({left:d*(loadsEl.querySelector('.load').offsetWidth+8),behavior:reduce?'auto':'smooth'});
+document.getElementById('prev').addEventListener('click',()=>step(-1));document.getElementById('next').addEventListener('click',()=>step(1));
+loadsEl.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+
+/* altimeter */
+const dial=document.getElementById('dial');const R=56,C=66,MAX=15;
+const pt=(v,r)=>{const a=(v/MAX)*2*Math.PI-Math.PI/2;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+const arc=(a,b,col)=>{const[x1,y1]=pt(a,R-4),[x2,y2]=pt(b,R-4);return `<path d="M${x1} ${y1} A${R-4} ${R-4} 0 ${(b-a)/MAX>.5?1:0} 1 ${x2} ${y2}" stroke="${col}" stroke-width="7" fill="none"/>`};
+let ticks='';for(let i=0;i<MAX*2;i++){const v=i/2,[a,b]=pt(v,R-(i%2?6:10)),[c,d]=pt(v,R);ticks+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#cfd6dc" stroke-width="${i%2?1:2}"/>`;if(!(i%2)&&v%3===0){const[x,y]=pt(v,R-20);ticks+=`<text x="${x}" y="${y+4}" font-size="12" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-weight="700">${v}</text>`}}
+dial.innerHTML=arc(0,2.5,'#ff4a3d')+arc(2.5,4.5,'#ffbf2e')+ticks+`<text x="66" y="92" font-size="8" text-anchor="middle" fill="#8c99a6" font-family="Barlow">× 1000 ft</text><g id="needle"><path d="M66 70 L63 66 L66 18 L69 66 Z" fill="#ff5a1f"/></g><circle cx="66" cy="66" r="6" fill="#2c3238"/>`;
+const needle=document.getElementById('needle'),av=document.getElementById('altv'),ap=document.getElementById('altp');
+const secs=[...document.querySelectorAll('section[data-alt]')];
+let last=13500,audio=null,ac=null;
+const beep=(n,f,len)=>{if(!audio)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';o.connect(g);g.connect(ac.destination);const s=ac.currentTime+i*(len+.06);g.gain.setValueAtTime(.06,s);g.gain.setValueAtTime(0,s+len);o.start(s);o.stop(s+len+.01)}};
+const alarms=[[5500,1,1400,.35],[4500,3,1900,.12],[3500,8,2600,.07],[1000,2,900,.25]];
+const upd=()=>{const y=scrollY+innerHeight*.35*Math.min(1,scrollY/400),maxY=document.documentElement.scrollHeight-innerHeight;let alt=0,ph='Landed';
+ if(scrollY<maxY-4){for(let i=0;i<secs.length;i++){const s=secs[i],top=s.offsetTop,h=s.offsetHeight;if(y<top+h||i===secs.length-1){const a=+s.dataset.alt,b=i<secs.length-1?+secs[i+1].dataset.alt:0;const f=Math.min(1,Math.max(0,(y-top)/h));alt=Math.round((a+(b-a)*f)/10)*10;ph=s.dataset.ph;break}}}
+ needle.setAttribute('transform',`rotate(${alt/1000/MAX*360} 66 66)`);av.textContent=alt.toLocaleString()+' ft';ap.textContent=ph;
+ for(const[th,n,f,l]of alarms)if(last>th&&alt<=th)beep(n,f,l);last=alt};
+addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+document.getElementById('aud').addEventListener('click',e=>{const b=e.currentTarget;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();audio=!audio;b.setAttribute('aria-pressed',audio);b.textContent=audio?'Audible on':'Audible off';if(audio)beep(2,1900,.08)}catch(err){b.textContent='No audio here'}});
+}
+</script>
+</body>
+</html>
