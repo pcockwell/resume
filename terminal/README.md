@@ -12,7 +12,7 @@ Open `terminal/index.html` directly or at `/resume/terminal/` once on GitHub Pag
   underlined is clickable*, plus tabs, chips and a quick-commands sidebar so nobody has to type.
 - Commands: `neofetch`, `kubectl get jobs`, `kubectl describe job <id>`, `terraform plan`
   (skills), `helm list` (certs → Credly links), `ls projects`, `cat projects/<id>.md`,
-  `cat education.yaml`, `timeline` (gantt), `contact`, `theme <midnight|gruvbox|paper|phosphor>`,
+  `cat education.yaml`, `timeline` (gantt), `contact`,
   `skim` / `man patrick`, `pdf`, `history`, `clear`, plus a couple of easter eggs (`sudo hire patrick`).
 - **Skim mode** (`#skim` or `?mode=skim`): a clean paper-style resume; each section notes the
   equivalent command so the two modes feel like one product.
