@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="midnight">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,7 +19,7 @@
   --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   --radius:12px;
 }
-[data-theme="midnight"]{
+:root{
   --desk:#06090d; --bg:#0d1117; --bg2:#111821; --line:#1f2a36;
   --fg:#d6dde6; --dim:#6e7d8d; --faint:#3a4654;
   --green:#7ee787; --cyan:#79c0ff; --yellow:#e3b341; --magenta:#d2a8ff; --red:#ff7b72; --orange:#ffa657;
@@ -242,53 +242,62 @@ body[data-mode="skim"] .skim{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* ════════════════════════════════════════════════════════════════════
-   PRINT — "man page" resume.
-   The terminal UI is dropped entirely; the skim view is re-typeset as
-   a 2-page US-Letter document. Real text (ATS/copy-paste friendly),
-   no dark backgrounds (toner friendly), running header + page numbers
-   via @page margin boxes (Chromium 131+, Safari 18.2+; others simply
-   omit them).
+   PRINT — the PDF is its own document (#pdoc), typeset as one terminal
+   session: every section is a command + its output, all in mono, on the
+   terminal's own background. Palette is swappable via data-print on
+   <html> (midnight | gruvbox | paper | phosphor), same values as the site.
+   Running header/footer use @page margin boxes (Chromium 131+).
    ════════════════════════════════════════════════════════════════════ */
+:root{--pbg:#0d1117;--pbg2:#111821;--pline:#1f2a36;--pfg:#d6dde6;--pdim:#6e7d8d;--pfaint:#3a4654;
+  --pgreen:#7ee787;--pcyan:#79c0ff;--pyellow:#e3b341;--pmag:#d2a8ff;--pred:#ff7b72;--porange:#ffa657;--pglow:none}
+[data-print="gruvbox"]{--pbg:#1d2021;--pbg2:#282828;--pline:#3c3836;--pfg:#ebdbb2;--pdim:#928374;--pfaint:#504945;
+  --pgreen:#b8bb26;--pcyan:#83a598;--pyellow:#fabd2f;--pmag:#d3869b;--pred:#fb4934;--porange:#fe8019}
+[data-print="paper"]{--pbg:#fbfaf7;--pbg2:#f2efe8;--pline:#e0dbd0;--pfg:#24292f;--pdim:#6e7781;--pfaint:#c9c3b6;
+  --pgreen:#1a7f37;--pcyan:#0a5ccf;--pyellow:#9a6700;--pmag:#8250df;--pred:#cf222e;--porange:#bc4c00}
+[data-print="phosphor"]{--pbg:#030a04;--pbg2:#06120a;--pline:#0e2a14;--pfg:#8dff9c;--pdim:#3f9a4f;--pfaint:#1b4a24;
+  --pgreen:#b6ffbf;--pcyan:#7dffb0;--pyellow:#d8ff8a;--pmag:#9dffd0;--pred:#ff8a7a;--porange:#e9ff8a;--pglow:0 0 1.2pt rgba(141,255,156,.55)}
+#pdoc{display:none}
 @page{
-  size:letter; margin:15mm 15mm 14mm;
-  @top-left{content:"COCKWELL(1)";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
-  @top-center{content:"Career Manual";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
-  @top-right{content:"COCKWELL(1)";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
-  @bottom-left{content:"pcockwell.github.io/resume";font:8pt 'JetBrains Mono',monospace;color:#6b7580}
-  @bottom-right{content:counter(page) " / " counter(pages);font:8pt 'JetBrains Mono',monospace;color:#6b7580}
+  size:letter; margin:13mm 14mm 13mm;
+  background:var(--pbg);
+  @top-left{content:"● ● ●   patrick@career: ~/resume — zsh";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
+  @top-right{content:"resume.pdf";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
+  @bottom-left{content:"[career] 0:zsh*  1:k9s  2:logs";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
+  @bottom-right{content:"pcockwell.github.io/resume  ·  " counter(page) "/" counter(pages);font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
 }
 @media print{
-  html,body{background:#fff!important;height:auto}
+  html,body{background:var(--pbg)!important;height:auto}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .topbar,.term-layout,.skim-foot,.man-head,.sec > h2 small{display:none!important}
-  .skim{display:block!important}
-  .app{padding:0;max-width:none}
-  .paper{box-shadow:none;border-radius:0;padding:0;max-width:none;background:#fff;font-size:9.6pt;line-height:1.45}
-  .hero h1{font-size:25pt}
-  .hero .role{font-size:9.5pt;margin-top:4px}
-  .hero .contact{font-size:8.5pt;margin-top:8px}
-  .hero .contact a{border:0}
-  .stat .num{font-size:24pt}
-  .stat .lbl{font-size:6.5pt}
-  .sec{grid-template-columns:30mm 1fr;gap:4mm;margin-top:5.5mm;border-top:.5pt solid #dfe3e8;padding-top:3mm}
-  .sec > h2{font-size:8pt;letter-spacing:.1em}
-  .sec.keep{break-inside:avoid}
-  .job{margin-bottom:3.2mm}
-  .job-co{font-size:10.5pt}
-  .job-date,.job-role{font-size:8.3pt}
-  .job ul{padding-left:4mm}
-  .job li{margin:0.4mm 0}
-  .tf{font-size:8.1pt;line-height:1.55;border-radius:2.5mm;box-shadow:none}
-  .tf-bar{font-size:7pt;padding:1.6mm 3mm}
-  .tf-bar i{width:2.2mm;height:2.2mm}
-  .tf-body{padding:2.2mm 3.5mm 2.6mm}
-  .tf dl{gap:.3mm 3.5mm}
-  .certs{font-size:9pt;gap:1mm 6mm}
-  .cert .d{font-size:8pt}
-  .see-also{font-size:8.5pt}
-  .sec.exp{break-before:auto}
-  h2,.job-top{break-after:avoid}
-  a{color:inherit!important;text-decoration:none!important}
+  .app{display:none!important}
+  #pdoc{display:block;font:8.4pt/1.5 'JetBrains Mono',monospace;color:var(--pfg);text-shadow:var(--pglow)}
+  #pdoc .c{color:var(--pcyan)}#pdoc .g{color:var(--pgreen)}#pdoc .y{color:var(--pyellow)}#pdoc .m{color:var(--pmag)}
+  #pdoc .o{color:var(--porange)}#pdoc .r{color:var(--pred)}#pdoc .d{color:var(--pdim)}#pdoc .f{color:var(--pfaint)}
+  #pdoc a{color:inherit;text-decoration:none}
+  .pcmd{margin:4.6mm 0 1.6mm;break-after:avoid;white-space:nowrap}
+  .pcmd .ar{color:var(--pgreen)} .pcmd .t{color:var(--pfg);font-weight:700}
+  .pcmd .cm{color:var(--pdim)}
+  .pcmd::after{content:"";display:block;border-bottom:.5pt dashed var(--pline);margin-top:1mm}
+  .pblock{padding-left:4mm}
+  .ph-name{font:700 22pt/1.1 'JetBrains Mono',monospace;color:var(--pfg);letter-spacing:-.02em;margin:1mm 0 1mm}
+  .ph-name .cur{display:inline-block;width:.55em;height:.9em;background:var(--pgreen);vertical-align:-.08em;margin-left:.15em}
+  .ph-role{color:var(--pcyan);font-weight:700;font-size:10pt}
+  .ph-kv{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:.4mm 4mm;margin-top:2mm}
+  .ph-kv dt{color:var(--pdim)}.ph-kv dd{margin:0}
+  .ph-bio{color:var(--pdim);margin-top:2mm;white-space:normal}
+  .pjob{break-inside:avoid;margin-bottom:2.6mm}
+  .pjob-h{display:flex;justify-content:space-between;gap:4mm}
+  .pjob-h .co{font-weight:700;color:var(--pfg)}
+  .pjob ul{list-style:none;margin:.6mm 0 0;padding:0}
+  .pjob li{display:grid;grid-template-columns:5mm 1fr;color:var(--pfg)}
+  .pjob li::before{content:"├─";color:var(--pfaint)}
+  .pjob li:last-child::before{content:"└─"}
+  .pskills{display:grid;grid-template-columns:max-content 1fr;gap:.5mm 4mm}
+  .pskills dt{color:var(--pcyan);white-space:nowrap}.pskills dd{margin:0}
+  table.pt{border-collapse:collapse;width:100%}
+  table.pt th{color:var(--pdim);font-weight:400;text-align:left;padding:0 4mm .6mm 0}
+  table.pt td{padding:.25mm 4mm .25mm 0;vertical-align:top}
+  .keep{break-inside:avoid}
+  .pend{margin-top:5mm}
 }
 </style>
 </head>
@@ -370,6 +379,8 @@ body[data-mode="skim"] .skim{display:block}
   <!-- ───────── SKIM MODE / PRINT SOURCE (rendered from the same data) ───────── -->
   <section class="skim" id="skim" aria-label="Plain resume"></section>
 </div>
+<!-- print-only document: the PDF -->
+<div id="pdoc" aria-hidden="true"></div>
 
 <script>
 /* ════════════════════════════════════════════════════════════════════
@@ -431,7 +442,7 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const fmt = ym => { const [y,m]=ym.split("-"); return `${MON[+m-1]} ${y}`; };
 const months = (a,b) => { const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number); return (y2-y1)*12+(m2-m1)+1; };
-const age = (a,b) => { const n=months(a,b),y=Math.floor(n/12),m=n%12; return [y?y+"y":"",m?m+"mo":""].filter(Boolean).join(" "); };
+const age = (a,b) => { const n=months(a,b),y=Math.floor(n/12),m=n%12; return [y?y+"y":"",m?m+"mo":""].join(""); };
 const pad = (s,n) => String(s).padEnd(n," ");
 const run = (cmd) => `<span data-cmd="${esc(cmd)}">${esc(cmd)}</span>`;
 const skillCount = R.skills.reduce((n,s)=>n+(s.items?s.items.length:Object.values(s.groups).flat().length+Object.keys(s.groups).length),0);
@@ -734,6 +745,43 @@ function renderSkim(){
   <p class="skim-foot">prefer the fun version? <button onclick="setMode('term')">open the terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></p>`;
 }
 renderSkim();
+
+/* ════════════════ print document (PDF) ════════════════ */
+function renderPrint(){
+  const cmd = (c, note="") => `<div class="pcmd"><span class="ar">❯</span> <span class="t">${esc(c)}</span>${note?`  <span class="cm"># ${esc(note)}</span>`:""}</div>`;
+  const span = j => `${fmt(j.start)} → ${fmt(j.end)}`;
+  const jobs = R.jobs.map(j=>`<div class="pjob"><div class="pjob-h"><span><span class="y">${j.id}</span>  <span class="co">${esc(j.company)}</span> <span class="d">·</span> <span class="c">${esc(j.role)}</span></span><span><span class="g">Complete</span> <span class="d">${span(j)}</span></span></div><ul>${j.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
+  const sk = []; let n=0;
+  R.skills.forEach(s=>{ if (s.groups) Object.entries(s.groups).forEach(([g,v])=>{n+=v.length;sk.push(`<dt>${s.k}.<span class="m">${g}</span></dt><dd><span class="d">= </span>${v.map(esc).join('<span class="f"> · </span>')}</dd>`)});
+    else { n+=s.items.length; sk.push(`<dt>${s.k}</dt><dd><span class="d">= </span>${s.items.map(esc).join('<span class="f"> · </span>')}</dd>`); } });
+  const projects = R.projects.map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d">${p.dates}</span></div><ul>${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
+  const certs = `<table class="pt"><thead><tr><th>NAME</th><th>ISSUER</th><th>UPDATED</th><th>STATUS</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>`<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td class="d">${c.date}</td><td class="g">deployed</td><td>${esc(c.name)}</td></tr>`).join("")}</tbody></table>`;
+  const e = R.education;
+  $("#pdoc").innerHTML = `
+  ${cmd("whoami")}
+  <div class="pblock">
+    <div class="ph-name">${R.name}<span class="cur"></span></div>
+    <div class="ph-role">${esc(R.title)}</div>
+    <dl class="ph-kv"><dt>email</dt><dd><a href="mailto:${R.email}">${R.email}</a></dd><dt>uptime</dt><dd class="g">${R.years} years in DevOps</dd>
+      <dt>github</dt><dd><a href="https://${R.github}">${R.github}</a></dd><dt>region</dt><dd>${R.location}</dd>
+      <dt>web</dt><dd><a href="https://${R.site}">${R.site}</a></dd><dt>status</dt><dd class="g">● Ready · open to work</dd></dl>
+    <div class="ph-bio"># ${esc(R.bio)}</div>
+  </div>
+  <div class="keep">${cmd("terraform state show module.skills")}
+  <div class="pblock"><dl class="pskills">${sk.join("")}</dl><div class="d" style="margin-top:1mm"><span class="g">✓</span> ${n} resources managed · 0 drift detected</div></div></div>
+  ${cmd("kubectl get jobs -n career -o wide","work experience")}
+  <div class="pblock">${jobs}</div>
+  <div class="keep">${cmd("ls -l ~/projects","selected projects")}
+  <div class="pblock">${projects}</div></div>
+  <div class="keep">${cmd("helm list -n certs","verified on credly.com")}
+  <div class="pblock">${certs}</div></div>
+  <div class="keep">${cmd("cat education.yaml")}
+  <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span></div></div>
+  <div class="pcmd pend"><span class="ar">❯</span> <span class="t">contact</span>  <span class="cm"># ${R.email} · interactive version at ${R.site}</span></div>
+  <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>`;
+}
+renderPrint();
+try{ const pt=new URLSearchParams(location.search).get("print"); if(["midnight","gruvbox","paper","phosphor"].includes(pt)) document.documentElement.dataset.print=pt; }catch{}
 
 /* ════════════════ boot ════════════════ */
 (async function boot(){
