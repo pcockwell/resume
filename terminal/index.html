@@ -265,11 +265,8 @@ body[data-mode="skim"] .skim{display:block}
   @bottom-left{content:"[career] 0:zsh*  1:k9s  2:logs";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
   @bottom-right{content:"pcockwell.github.io/resume  ·  " counter(page) "/" counter(pages);font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
 }
-@media print{
-  html,body{background:var(--pbg)!important;height:auto}
-  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .app{display:none!important}
-  #pdoc{display:block;font:8.4pt/1.5 'JetBrains Mono',monospace;color:var(--pfg);text-shadow:var(--pglow)}
+/* #pdoc = the terminal document. On screen it IS skim mode; in print it is the PDF. */
+  #pdoc{font:13.5px/1.55 'JetBrains Mono',monospace;color:var(--pfg);text-shadow:var(--pglow)}
   #pdoc .c{color:var(--pcyan)}#pdoc .g{color:var(--pgreen)}#pdoc .y{color:var(--pyellow)}#pdoc .m{color:var(--pmag)}
   #pdoc .o{color:var(--porange)}#pdoc .r{color:var(--pred)}#pdoc .d{color:var(--pdim)}#pdoc .f{color:var(--pfaint)}
   #pdoc a{color:inherit;text-decoration:none}
@@ -298,6 +295,21 @@ body[data-mode="skim"] .skim{display:block}
   table.pt td{padding:.25mm 4mm .25mm 0;vertical-align:top}
   .keep{break-inside:avoid}
   .pend{margin-top:5mm}
+
+body[data-mode="skim"] .skim{display:none!important}
+body[data-mode="skim"] #pdoc{display:block;max-width:900px;margin:0 auto 24px;background:var(--pbg);border:1px solid var(--pline);
+  border-radius:12px;padding:0 44px 28px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.pd-top,.pd-bot{display:flex;justify-content:space-between;font:12px 'JetBrains Mono',monospace;color:var(--pdim);padding:14px 0}
+.pd-bot{border-top:1px solid var(--pline);margin-top:18px;padding-bottom:0}
+.pd-bot button{all:unset;cursor:pointer;color:var(--pgreen);text-decoration:underline}
+@media (max-width:640px){body[data-mode="skim"] #pdoc{padding:0 16px 20px;font-size:12px;overflow-wrap:anywhere}.pcmd{white-space:normal!important}.pd-top span:last-child,.pd-bot span:first-child{display:none}.pd-bot{justify-content:center}.ph-kv{grid-template-columns:max-content 1fr!important}.pjob-h{flex-direction:column}.pskills{grid-template-columns:1fr!important}table.pt{display:block;overflow-x:auto}}
+@media print{
+  #pdoc,body[data-mode="skim"] #pdoc{display:block;font-size:8.4pt;line-height:1.5;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+  .pd-top,.pd-bot{display:none!important}
+  html,body{background:var(--pbg)!important;height:auto}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .topbar,.term-layout,.skim{display:none!important}
+  .app{padding:0;max-width:none;display:block}
 }
 </style>
 </head>
@@ -377,10 +389,9 @@ body[data-mode="skim"] .skim{display:block}
   </main>
 
   <!-- ───────── SKIM MODE / PRINT SOURCE (rendered from the same data) ───────── -->
-  <section class="skim" id="skim" aria-label="Plain resume"></section>
+  <!-- terminal document: skim mode on screen, the PDF in print -->
+  <article id="pdoc" aria-label="Resume"></article>
 </div>
-<!-- print-only document: the PDF -->
-<div id="pdoc" aria-hidden="true"></div>
 
 <script>
 /* ════════════════════════════════════════════════════════════════════
@@ -711,40 +722,6 @@ $("#b-pdf").onclick=()=>window.print();
 const tick=()=>{ const d=new Date(); $("#clock").textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); };
 tick(); setInterval(tick, 30000);
 
-/* ════════════════ skim / print view ════════════════ */
-function renderSkim(){
-  const list = a => a.map(x=>esc(x)).join('<span class="sep"> · </span>');
-  let n=0; const rows=[];
-  R.skills.forEach(sk=>{
-    if (sk.groups) Object.entries(sk.groups).forEach(([g,v])=>{n+=v.length;rows.push(`<dt>${sk.k}.<em>${g}</em></dt><dd><span class="op">= </span>${list(v)}</dd>`)});
-    else { n+=sk.items.length; rows.push(`<dt>${sk.k}</dt><dd><span class="op">= </span>${list(sk.items)}</dd>`); }
-  });
-  const skills = `<div class="tf"><div class="tf-bar"><i></i><i></i><i></i><span>patrick@career: ~/resume — skills.tf</span></div><div class="tf-body"><div class="tf-cmd"><b>❯</b> terraform state show module.skills</div><dl>${rows.join("")}</dl><div class="tf-foot"><b>✓</b> ${n} resources managed · 0 drift detected</div></div></div>`;
-  const job = j => `<div class="job"><div class="job-top"><span class="job-co">${esc(j.company)}</span><span class="job-date">${fmt(j.start)} – ${fmt(j.end)}</span></div><div class="job-role">${esc(j.role)}</div><ul>${j.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`;
-  const proj = p => `<div class="job"><div class="job-top"><span class="job-co">${esc(p.name)}</span><span class="job-date">${p.dates}</span></div><div class="job-role">${esc(p.sub)}</div><ul>${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`;
-  $("#skim").innerHTML = `
-  <article class="paper">
-    <div class="man-head"><span>COCKWELL(1)</span><span>Career Manual</span><span>COCKWELL(1)</span></div>
-    <div class="hero">
-      <div>
-        <h1>${R.name}</h1>
-        <div class="role">${esc(R.title)}</div>
-        <div class="contact"><span>${R.location}</span><a href="mailto:${R.email}">${R.email}</a><a href="https://${R.github}">${R.github}</a><a href="https://${R.site}">${R.site}</a></div>
-      </div>
-      <div class="stat"><div class="num">${R.years}</div><div class="lbl">years devops</div></div>
-    </div>
-    <section class="sec"><h2>SYNOPSIS<small>whoami</small></h2><p class="lede">${esc(R.bio)}</p></section>
-    <section class="sec keep"><h2>SKILLS<small>terraform plan</small></h2>${skills}</section>
-    <section class="sec exp"><h2>EXPERIENCE<small>kubectl get jobs</small></h2><div>${R.jobs.map(job).join("")}</div></section>
-    
-    <section class="sec proj"><h2>PROJECTS<small>ls projects</small></h2><div>${R.projects.map(proj).join("")}</div></section>
-    <section class="sec keep"><h2>CERTIFICATIONS<small>helm list</small></h2><div class="certs">${R.certs.map(c=>`<div class="cert"><a href="${c.url}">${esc(c.name)}</a><span class="d">${fmt(c.date)}</span></div>`).join("")}</div></section>
-    <section class="sec keep"><h2>EDUCATION<small>cat education.yaml</small></h2><div class="job"><div class="job-top"><span class="job-co">${R.education.school}</span><span class="job-date">${R.education.years}</span></div><div class="job-role">${R.education.degree}</div></div></section>
-    <section class="sec keep"><h2>SEE ALSO</h2><div class="see-also">Interactive version: <a href="https://${R.site}">${R.site}</a> · Verified badges on <a href="https://www.credly.com">Credly</a></div></section>
-  </article>
-  <p class="skim-foot">prefer the fun version? <button onclick="setMode('term')">open the terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></p>`;
-}
-renderSkim();
 
 /* ════════════════ print document (PDF) ════════════════ */
 function renderPrint(){
@@ -758,6 +735,7 @@ function renderPrint(){
   const certs = `<table class="pt"><thead><tr><th>NAME</th><th>ISSUER</th><th>UPDATED</th><th>STATUS</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>`<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td class="d">${c.date}</td><td class="g">deployed</td><td>${esc(c.name)}</td></tr>`).join("")}</tbody></table>`;
   const e = R.education;
   $("#pdoc").innerHTML = `
+  <div class="pd-top"><span>● ● ●&nbsp;&nbsp; patrick@career: ~/resume — zsh</span><span>resume.pdf</span></div>
   ${cmd("whoami")}
   <div class="pblock">
     <div class="ph-name">${R.name}<span class="cur"></span></div>
@@ -778,7 +756,8 @@ function renderPrint(){
   <div class="keep">${cmd("cat education.yaml")}
   <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span></div></div>
   <div class="pcmd pend"><span class="ar">❯</span> <span class="t">contact</span>  <span class="cm"># ${R.email} · interactive version at ${R.site}</span></div>
-  <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>`;
+  <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>
+  <div class="pd-bot"><span>[career] 0:zsh*</span><span><button onclick="setMode('term')">open the interactive terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></span></div>`;
 }
 renderPrint();
 try{ const pt=new URLSearchParams(location.search).get("print"); if(["midnight","gruvbox","paper","phosphor"].includes(pt)) document.documentElement.dataset.print=pt; }catch{}
