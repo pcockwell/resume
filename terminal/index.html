@@ -292,7 +292,8 @@ body[data-mode="skim"] .skim{display:block}
   .pskills dt{color:var(--pcyan);white-space:nowrap}.pskills dd{margin:0}
   table.pt{border-collapse:collapse;width:100%}
   table.pt th{color:var(--pdim);font-weight:400;text-align:left;padding:0 4mm .6mm 0}
-  table.pt td{padding:.25mm 4mm .25mm 0;vertical-align:top}
+  table.pt td{padding:.25mm 4mm .25mm 0;vertical-align:top;white-space:nowrap}
+  table.pt td:last-child{white-space:normal;padding-right:0}
   .keep{break-inside:avoid}
   .pend{margin-top:5mm}
 
@@ -436,13 +437,14 @@ const R = {
     {k:"languages",label:"Languages",items:["Python","SQL","JavaScript","HCL","YAML","Bash"]},
     {k:"spoken",label:"Spoken",items:["English (native)","French (fluent)","German (basic)"]},
   ],
+  // expiry checked on Credly 2026-12-11; expired certs are shown as a completed term, not removed
   certs:[
-    {id:"datadog-fundamentals",name:"Datadog Certified: Fundamentals",issuer:"Datadog",date:"2026-04",url:"https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"},
-    {id:"datadog-apm",name:"Datadog Certified: APM & Distributed Tracing",issuer:"Datadog",date:"2026-02",url:"https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"},
-    {id:"otca",name:"OpenTelemetry Certified Associate",issuer:"CNCF",date:"2025-03",url:"https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"},
-    {id:"ckad",name:"Certified Kubernetes App Developer (CKAD)",issuer:"CNCF",date:"2024-06",url:"https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"},
-    {id:"cka",name:"Certified Kubernetes Administrator (CKA)",issuer:"CNCF",date:"2024-04",url:"https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"},
-    {id:"terraform-associate",name:"HashiCorp Certified: Terraform Associate",issuer:"HashiCorp",date:"2024-04",url:"https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"},
+    {id:"datadog-fundamentals",name:"Datadog Certified: Datadog Fundamentals",issuer:"Datadog",date:"2026-04",expires:"2029-04",url:"https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"},
+    {id:"datadog-apm",name:"Datadog Certified: APM & Distributed Tracing",issuer:"Datadog",date:"2026-02",expires:"2029-02",url:"https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"},
+    {id:"otca",name:"OpenTelemetry Certified Associate (OTCA)",issuer:"CNCF",date:"2025-03",expires:"2027-03",url:"https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"},
+    {id:"cka",name:"Certified Kubernetes Administrator (CKA)",issuer:"CNCF",date:"2024-04",expires:"2027-04",url:"https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"},
+    {id:"ckad",name:"Certified Kubernetes App Developer (CKAD)",issuer:"CNCF",date:"2024-06",expires:"2026-06",url:"https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"},
+    {id:"terraform-associate",name:"HashiCorp Certified: Terraform Associate (003)",issuer:"HashiCorp",date:"2024-04",expires:"2026-04",url:"https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"},
   ],
   education:{school:"University of Waterloo",degree:"Bachelor of Software Engineering (BSE)",years:"2009 – 2015"},
 };
@@ -456,6 +458,9 @@ const months = (a,b) => { const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split
 const age = (a,b) => { const n=months(a,b),y=Math.floor(n/12),m=n%12; return [y?y+"y":"",m?m+"mo":""].join(""); };
 const pad = (s,n) => String(s).padEnd(n," ");
 const run = (cmd) => `<span data-cmd="${esc(cmd)}">${esc(cmd)}</span>`;
+const TODAY = (()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+const certActive = c => c.expires >= TODAY;
+const activeCerts = () => R.certs.filter(certActive).length;
 const skillCount = R.skills.reduce((n,s)=>n+(s.items?s.items.length:Object.values(s.groups).flat().length+Object.keys(s.groups).length),0);
 
 /* ════════════════ commands ════════════════ */
@@ -492,7 +497,7 @@ def(["neofetch","whoami","fastfetch"], "system info, but it's me", () => {
     ["OS",R.title],["Host",R.location],["Uptime",`${R.years} years in DevOps`],
     ["Kernel","BSE, University of Waterloo"],["Shell","bash · python · hcl"],
     ["Packages",`${skillCount} (see ${run("terraform plan -target=skills")})`],
-    ["Clusters","aws/eks · gcp/gke"],["Certs",`${R.certs.length} active (${run("helm list -n certs")})`],
+    ["Clusters","aws/eks · gcp/gke"],["Certs",`${R.certs.length} earned, ${activeCerts()} current (${run("helm list -n certs")})`],
     ["Contact",`<a href="mailto:${R.email}">${R.email}</a>`],
   ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
   const sw = ["--red","--orange","--yellow","--green","--cyan","--magenta","--fg"].map(v=>`<i style="background:var(${v})"></i>`).join("");
@@ -554,8 +559,9 @@ ${blocks}
 });
 
 def(["helm","certs"], "certifications as Helm releases", () => {
-  const rows = R.certs.map(c=>`<tr><td class="c-cyan"><a href="${c.url}" target="_blank" rel="noopener">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td>${c.date}</td><td class="c-green">deployed</td><td>${esc(c.name)}</td></tr>`).join("");
-  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>NAMESPACE</th><th>UPDATED</th><th>STATUS</th><th>CHART</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ names link to the verified Credly badges</span>`;
+  const rows = R.certs.map(c=>{ const on=certActive(c);
+    return `<tr><td class="c-cyan"><a href="${c.url}" target="_blank" rel="noopener">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td>${c.date}</td><td class="${on?"c-green":"c-dim"}">${on?"deployed":"completed"}</td><td class="c-dim">${on?"valid to "+c.expires:"term "+c.date+" → "+c.expires}</td><td>${esc(c.name)}</td></tr>`; }).join("");
+  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>NAMESPACE</th><th>EARNED</th><th>STATUS</th><th>TERM</th><th>CHART</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ ${R.certs.length} earned · ${activeCerts()} current · names link to the verified Credly badges</span>`;
 });
 
 def(["ls"], "list projects and files", (args) => {
@@ -732,7 +738,7 @@ function renderPrint(){
   R.skills.forEach(s=>{ if (s.groups) Object.entries(s.groups).forEach(([g,v])=>{n+=v.length;sk.push(`<dt>${s.k}.<span class="m">${g}</span></dt><dd><span class="d">= </span>${v.map(esc).join('<span class="f"> · </span>')}</dd>`)});
     else { n+=s.items.length; sk.push(`<dt>${s.k}</dt><dd><span class="d">= </span>${s.items.map(esc).join('<span class="f"> · </span>')}</dd>`); } });
   const projects = R.projects.map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d">${p.dates}</span></div><ul>${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
-  const certs = `<table class="pt"><thead><tr><th>NAME</th><th>ISSUER</th><th>UPDATED</th><th>STATUS</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>`<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td class="d">${c.date}</td><td class="g">deployed</td><td>${esc(c.name)}</td></tr>`).join("")}</tbody></table>`;
+  const certs = `<table class="pt"><thead><tr><th>NAME</th><th>EARNED</th><th>STATUS</th><th>THROUGH</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>{const on=certActive(c);return `<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td class="d">${c.date}</td><td class="${on?"g":"d"}">${on?"deployed":"completed"}</td><td class="d">${c.expires}</td><td>${esc(c.name)}</td></tr>`}).join("")}</tbody></table>`;
   const e = R.education;
   $("#pdoc").innerHTML = `
   <div class="pd-top"><span>● ● ●&nbsp;&nbsp; patrick@career: ~/resume — zsh</span><span>resume.pdf</span></div>
@@ -751,7 +757,7 @@ function renderPrint(){
   <div class="pblock">${jobs}</div>
   <div class="keep">${cmd("ls -l ~/projects","selected projects")}
   <div class="pblock">${projects}</div></div>
-  <div class="keep">${cmd("helm list -n certs","verified on credly.com")}
+  <div class="keep">${cmd("helm list -n certs --all","verified on credly.com")}
   <div class="pblock">${certs}</div></div>
   <div class="keep">${cmd("cat education.yaml")}
   <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span></div></div>
