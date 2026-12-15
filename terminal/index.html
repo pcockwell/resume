@@ -100,6 +100,19 @@ table.kt tr.row{cursor:pointer;text-decoration:none}
 table.kt.ev td:last-child{white-space:normal;min-width:320px}
 table.kt.ev{white-space:nowrap;margin-left:16px}
 table.kt tr.row:hover td{background:var(--sel)}
+.kv2{display:grid;grid-template-columns:max-content 1fr;gap:1px 14px;white-space:normal;margin:2px 0 0 16px}
+.kv2 dt{color:var(--dim)}.kv2 dd{margin:0}
+.wrapblk{white-space:normal;max-width:860px;margin-left:16px}
+.lst{list-style:none;margin:2px 0 0 16px;padding:0;white-space:normal;max-width:860px}
+.lst li{display:grid;grid-template-columns:22px 1fr}
+.lst li::before{content:"▸";color:var(--green)}
+.diag{color:var(--cyan);margin:4px 0 4px 16px;white-space:pre;overflow-x:auto;display:block}
+.tagl span[data-cmd]{margin-right:10px}
+.htop{white-space:pre;overflow-x:auto;display:block}
+.htop .bar{color:var(--green)} .htop .bar2{color:var(--magenta)} .htop .bar3{color:var(--yellow)}
+.htop .hdr{background:var(--green);color:var(--bg);font-weight:700}
+.htop .sel{background:var(--sel)}
+.htop .fk{background:var(--cyan);color:var(--bg)}
 .table-wrap{overflow-x:auto}
 
 /* neofetch card */
@@ -270,7 +283,7 @@ body[data-mode="skim"] .skim{display:block}
   #pdoc .c{color:var(--pcyan)}#pdoc .g{color:var(--pgreen)}#pdoc .y{color:var(--pyellow)}#pdoc .m{color:var(--pmag)}
   #pdoc .o{color:var(--porange)}#pdoc .r{color:var(--pred)}#pdoc .d{color:var(--pdim)}#pdoc .f{color:var(--pfaint)}
   #pdoc a{color:inherit;text-decoration:none}
-  .pcmd{margin:4.6mm 0 1.6mm;break-after:avoid;white-space:nowrap}
+  .pcmd{margin:3.8mm 0 1.4mm;break-after:avoid;white-space:nowrap}
   .pcmd .ar{color:var(--pgreen)} .pcmd .t{color:var(--pfg);font-weight:700}
   .pcmd .cm{color:var(--pdim)}
   .pcmd::after{content:"";display:block;border-bottom:.5pt dashed var(--pline);margin-top:1mm}
@@ -303,9 +316,9 @@ body[data-mode="skim"] #pdoc{display:block;max-width:900px;margin:0 auto 24px;ba
 .pd-top,.pd-bot{display:flex;justify-content:space-between;font:12px 'JetBrains Mono',monospace;color:var(--pdim);padding:14px 0}
 .pd-bot{border-top:1px solid var(--pline);margin-top:18px;padding-bottom:0}
 .pd-bot button{all:unset;cursor:pointer;color:var(--pgreen);text-decoration:underline}
-@media (max-width:640px){body[data-mode="skim"] #pdoc{padding:0 16px 20px;font-size:12px;overflow-wrap:anywhere}.pcmd{white-space:normal!important}.pd-top span:last-child,.pd-bot span:first-child{display:none}.pd-bot{justify-content:center}.ph-kv{grid-template-columns:max-content 1fr!important}.pjob-h{flex-direction:column}.pskills{grid-template-columns:1fr!important}table.pt{display:block;overflow-x:auto}}
+@media (max-width:640px){body[data-mode="skim"] table.pt td{white-space:normal!important}body[data-mode="skim"] #pdoc{padding:0 16px 20px;font-size:12px;overflow-wrap:anywhere}.pcmd{white-space:normal!important}.pd-top span:last-child,.pd-bot span:first-child{display:none}.pd-bot{justify-content:center}.ph-kv{grid-template-columns:max-content 1fr!important}.pjob-h{flex-direction:column}.pskills{grid-template-columns:1fr!important}table.pt{display:block;overflow-x:auto}}
 @media print{
-  #pdoc,body[data-mode="skim"] #pdoc{display:block;font-size:8.4pt;line-height:1.5;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+  #pdoc,body[data-mode="skim"] #pdoc{display:block;font-size:8.1pt;line-height:1.5;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
   .pd-top,.pd-bot{display:none!important}
   html,body{background:var(--pbg)!important;height:auto}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -403,50 +416,187 @@ const R = {
   name:"Patrick Cockwell", title:"Senior DevOps & Platform Engineer",
   location:"Los Angeles, CA", email:"pcockwell@gmail.com",
   github:"github.com/pcockwell", site:"pcockwell.github.io/resume", years:"8+",
-  bio:"Senior DevOps Engineer with a Bachelor of Software Engineering from the University of Waterloo. I build cloud platforms that make engineers faster: infrastructure as code, GitOps delivery, and observability that people actually use, across AWS, GCP, Kubernetes and Terraform.",
+  bio:"Senior DevOps Engineer with a Bachelor of Software Engineering from the University of Waterloo. Specializing in cloud infrastructure, GitOps delivery, developer enablement and observability across AWS, GCP, Kubernetes and Terraform. Committed to improving engineering velocity, platform reliability and observability maturity in every organization I join.",
   jobs:[
     {id:"nobs",company:"NoBS Tech",role:"Senior Observability Engineer",start:"2025-12",end:"2026-04",
      labels:["datadog","finops","ai-tooling"],
-     bullets:["Enhanced Datadog data collection, visibility and alerting across multiple concurrent client engagements","Identified and implemented cost-optimization strategies for Datadog monitoring","Introduced AI-assisted development tooling and built custom internal workflows"]},
+     context:"Observability consultancy. Ran Datadog engagements for small and mid-sized client companies, usually two or three at a time.",
+     scope:[["clients","2–4 concurrent engagements"],["savings target","$100K/yr (metrics + logs)"],["delivered","$100K+/yr in metrics savings"],["identified","~$80K/yr more, not yet found by the client"]],
+     stack:["Datadog","OpenTelemetry","Claude Code","GitHub"],
+     bullets:["Enhanced Datadog data collection, visibility and alerting across 2–4 concurrent client engagements",
+       "Delivered $100K+/yr in Datadog metrics savings against a $100K/yr target, and found ~$80K/yr more",
+       "Cut spend with metric tagging and exclusions, log ingestion and indexing tuning, and retention changes",
+       "Introduced Claude Code company-wide through a private, GitHub-hosted Claude plugin marketplace",
+       "Built AI-assisted workflows that audit a client's Datadog account for savings and inefficiency"],
+     related:["datadog-cost","claude-enablement"]},
     {id:"rematter",company:"ReMatter Inc.",role:"Senior DevOps Engineer",start:"2024-07",end:"2025-08",
-     labels:["argocd","grafana-lgtm","allquiet"],
-     bullets:["Modernized developer infrastructure by deploying ArgoCD for GitOps-based application management","Architected the observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet","Led a company-wide infrastructure assessment with strategic recommendations across all DevOps domains"]},
+     labels:["argocd","grafana-lgtm","aws-eks","nix"],
+     context:"Started as the sole DevOps engineer for an engineering org of under 20; a second DevOps engineer joined four to five months in.",
+     scope:[["cloud","AWS · EKS · RDS"],["accounts","2 (prod isolated from non-prod)"],["argo apps","10–12 ops-tooling apps per cluster"],["product apps","2–3 per environment (prod, staging) + ephemeral envs"]],
+     stack:["AWS","EKS","RDS","ArgoCD","GitHub Actions","ARC","Grafana","Loki","Mimir","Tempo","Alloy","Prometheus","OpenTelemetry","Pyroscope","AllQuiet","Nix","cert-manager","External Secrets","Terraform"],
+     bullets:["Joined as the sole DevOps engineer and led a full assessment of infra, ops and dev tooling",
+       "Rolled out ArgoCD GitOps on EKS across isolated prod and non-prod AWS accounts (10–12 ops apps per cluster)",
+       "Rebuilt per-PR ephemeral environments on GitHub Actions (ARC), replacing the shared staging environment",
+       "Architected observability on Grafana LGTM, OpenTelemetry, Prometheus and Alloy across all of AWS and EKS",
+       "Traced RDS pressure to inefficient queries with database telemetry, guiding fixes for slowdowns and deadlocks",
+       "Delivered reproducible local development environments with Nix shell"],
+     related:["gitops-ephemeral","observability-stack","nix-devenv"]},
     {id:"activision",company:"Activision Blizzard Media",role:"Senior DevOps Engineer",start:"2021-08",end:"2024-07",
-     labels:["terraform","terragrunt","kubernetes"],
-     bullets:["Built and maintained CI/CD pipelines and infrastructure for testing and deployment at scale","Standardized infrastructure management using Terraform and Terragrunt","Managed distributed compute on Kubernetes using Kustomize, Helm and ArgoCD"]},
+     labels:["gke","argocd","terragrunt","atlantis"],
+     context:"Platform and DevOps for Activision Blizzard Media, the ads and media business of Activision Blizzard.",
+     scope:[["clusters","3 GKE (prod, non-prod, ops/CI)"],["tooling apps","12–15 per cluster"],["platform apps","5–6 per deployment (prod, pre-prod, dev, each ephemeral env)"],["gcp projects","~10, all through Atlantis"]],
+     stack:["GCP","GKE","BigQuery","Cloud Storage","ArgoCD","Kustomize","Helm","Jenkins","Terraform","Terragrunt","Atlantis","PagerDuty","GitHub"],
+     bullets:["Built and released ArgoCD GitOps for all containerized apps on 3 GKE clusters (prod, non-prod, ops/CI)",
+       "Built per-PR ephemeral environments on ArgoCD and Jenkins, replacing shared dev for a few dozen developers",
+       "Standardized ~10 GCP projects (heavy BigQuery and GCS) on Terraform and Terragrunt, applied via Atlantis",
+       "Codified PagerDuty on-call rotations and GitHub repo creation and access as Terraform modules",
+       "Left every infra change flowing through Atlantis PRs and every cluster resource managed by GitOps"],
+     related:["gitops-ephemeral"]},
     {id:"freefall",company:"Freefall Consulting Inc.",role:"Owner / Contractor / Developer",start:"2020-06",end:"2021-07",
-     labels:["open-edx","terraform-modules"],
-     bullets:["Contributed to the edX open-source platform (the LMS used by MIT, Harvard and others)","Provisioned and codified client infrastructure architectures as Terraform modules"]},
+     labels:["open-edx","aws","terraform-modules","etl"],
+     context:"My own contracting corporation. Independent engagements across ed-tech, finance and AWS architecture.",
+     scope:[["clients","4"],["focus","Open edX, AWS, serverless ETL"]],
+     stack:["Terraform","AWS","AWS Glue","API Gateway","Elasticsearch","Python","Django","React","Redux","Open edX"],
+     pods:[
+       {id:"opencraft",name:"OpenCraft",what:"Open edX platform engineering",
+        bullets:["Made minor contributions upstream to the edX open-source platform (the LMS used by MIT, Harvard and others)","Built Terraform modules for rapid client infrastructure provisioning","Worked across React/Redux front ends and the Python/Django core platform","Built monitoring and reporting for client conversions and resources"]},
+       {id:"edraak",name:"Edraak (Queen Rania Foundation)",what:"Full-stack developer",
+        bullets:["Full-stack development on Edraak's Open edX-based online learning platform"]},
+       {id:"evp",name:"Equity Valuation Partners",what:"ETL developer",
+        bullets:["Built serverless ETL pipelines on AWS Glue and API Gateway, with OCR for document intake"]},
+       {id:"fitogether",name:"Fitogether",what:"AWS architect",
+        bullets:["Designed AWS architecture and an Elasticsearch deployment"]},
+     ],
+     bullets:["OpenCraft: contributed to the Open edX platform and built Terraform modules for rapid client infra",
+       "Edraak (Queen Rania Foundation): full-stack work on an Open edX-based learning platform",
+       "Equity Valuation Partners: serverless ETL pipelines on AWS Glue and API Gateway, with OCR",
+       "Fitogether: AWS architecture and an Elasticsearch deployment"],
+     related:[]},
     {id:"flyr",company:"Flyr Inc.",role:"Data / DevOps Engineer",start:"2018-05",end:"2020-03",
-     labels:["gcp","etl","terraform"],
-     bullets:["Led development of the Flyr ETL data platform, enabling high-throughput ingestion pipelines","Redesigned GCP resource architecture in Terraform, enabling on-demand client environment provisioning"]},
+     labels:["gcp","airflow","etl","terraform"],
+     context:"Airline revenue-management startup with about 20 engineers. Data engineering started as me, one other engineer and an architect.",
+     scope:[["data","terabytes, hundreds of GBs per day"],["clients","10+ airlines"],["team","grew to 5–8 data engineers, mostly in Poland"]],
+     stack:["GCP","Airflow","Kubernetes","Kafka","BigQuery","Dataproc","Cloud Storage","Terraform","Python","SQL"],
+     bullets:["Led the ETL platform (Airflow on Kubernetes, Kafka, BigQuery, Dataproc) as data eng grew from 3 to 5–8",
+       "Scaled to terabytes across 10+ airline clients: dozens of idempotent jobs moving hundreds of GBs a day",
+       "Designed a canonical data model that normalized every airline's data for the data science team's ML models",
+       "Rebuilt GCP as reusable Terraform modules for isolated, least-privilege client environments on demand"],
+     related:["flyr-etl","flyr-terraform"]},
+  ],
+  older:[
+    {id:"agari",company:"Agari",role:"Software / DevOps Engineer",dates:"May 2016 – Apr 2018",bullets:["Engineering-enablement work on an email security product: Terraform, Ansible, Consul, AWS and Datadog","AWS integrations across Route53, S3, Lambda, RDS and Kinesis","Ran a production availability-zone failure test with no data loss"],related:["agari-dr"]},
+    {id:"breeze",company:"Breeze Labs",role:"Software & Data Engineer",dates:"Mar 2015 – Apr 2016",bullets:["Owned and enhanced the company's entire data and analytics infrastructure","Integrated external data sources, from credit reports to vehicle location and mileage","Built tools that improved the accuracy of reports to external parties"]},
+    {id:"hearsay",company:"Hearsay Social",role:"Software Engineer",dates:"Jul 2014 – Feb 2015",bullets:["Designed and built a data warehouse product and its ETL process (S3, Redshift, Python)","Parallelized extraction and transformation within strict client data-security requirements"]},
+  ],
+  coop:[
+    {id:"s2games",company:"S2 Games",role:"Web Development Intern",dates:"Sep – Dec 2013",note:"Website and forum for Strife; an AI bot for Heroes of Newerth"},
+    {id:"datadog",company:"Datadog",role:"Big Data Hacker (intern)",dates:"Jan – Apr 2013",note:"Analytics platform work with Pylons, PostgreSQL, Redis and Cassandra"},
+    {id:"gree",company:"GREE, Inc.",role:"Analytics Engineering Intern",dates:"2012",note:"Analytics dashboards and databases for games in development; Orion Analytics"},
+    {id:"funzio",company:"Funzio",role:"Software Developer",dates:"2011",note:"Analytics tools and dashboards used across multiple games"},
   ],
   projects:[
-    {id:"claude-marketplace",name:"Claude Code Plugin Marketplace & Skills",sub:"Engineering enablement & AI tooling",dates:"Jan 2026 – Apr 2026",
-     bullets:["Configured a private GitHub repository as an internal Claude Code plugin marketplace","Built AI-enabled Claude Code & Claude Desktop skills and automated workflows for common company use cases","Taught engineers and non-technical teammates how to get real leverage from AI tooling"]},
-    {id:"observability-stack",name:"Full-Stack Monitoring Infrastructure",sub:"Telemetry & alerting",dates:"Jan 2025 – Aug 2025",
-     bullets:["Deployed Prometheus, Alertmanager, Grafana, Loki, Mimir and Tempo end to end","Built on-call rotation and alerting from scratch on AllQuiet","Ran observability enablement sessions for engineers and stakeholders"]},
-    {id:"gitops-argocd",name:"Continuous Delivery via GitOps & ArgoCD",sub:"Rapid, consistent Kubernetes deploys",dates:"Nov 2024 – Aug 2025",
-     bullets:["Rolled out ArgoCD for continuous delivery across all environments and operational tooling","Refactored and standardized Kubernetes manifests, eliminating config drift"]},
+    {id:"gitops-ephemeral",name:"GitOps Platform & Ephemeral Environments",sub:"Built at Activision, rebuilt at ReMatter",dates:"2021 – 2025",at:["activision","rematter"],
+     pdf:"GitOps + per-PR ephemeral envs: Jenkins at Activision, GitHub Actions at ReMatter; replaced shared dev/staging",
+     bullets:["Built the ArgoCD GitOps platform first at Activision Blizzard Media, then rolled it out again at ReMatter",
+       "Layered on-demand, per-PR ephemeral environments on top: Jenkins CI at Activision, GitHub Actions with ARC runners at ReMatter",
+       "Replaced shared dev and staging environments for a few dozen developers at Activision and most of ReMatter's ~20 engineers"],
+     problem:"Developers queued for a shared dev or staging environment, and cluster state drifted from what was in git.",
+     approach:["Every cluster resource declared in git and synced by ArgoCD, from cert-manager and external-secrets to the product apps","Opening a PR builds fresh images and stands up a complete, isolated copy of the app platform (5–6 Argo apps) for that branch","Environments are relaunched or torn down on demand, so nobody waits for a shared one"],
+     diagram:
+`  PR opened ──▶ CI builds images ──▶ commit to gitops repo
+                 (Jenkins | GHA+ARC)          │
+                                              ▼
+  dev ◀── pr-1234 env ◀── ArgoCD sync ◀── app-of-apps
+                                              │
+  PR closed ──────────────────────────▶  env pruned`,
+     outcome:"An extensive overhaul of how both teams shipped, especially at Activision Blizzard Media. Time saved was never measured directly.",
+     stack:["ArgoCD","Kubernetes","GKE","EKS","Jenkins","GitHub Actions","ARC","Helm","Kustomize"]},
+    {id:"observability-stack",name:"Full-Stack Observability Platform",sub:"Telemetry & alerting at ReMatter",dates:"Jan 2025 – Aug 2025",at:["rematter"],
+     pdf:"Grafana LGTM, OpenTelemetry, Prometheus, Alloy and Pyroscope across AWS and EKS, plus AllQuiet on-call",
+     bullets:["Deployed the Grafana LGTM stack (Loki, Grafana, Tempo, Mimir) with OpenTelemetry, Prometheus, Alloy and Pyroscope, covering AWS, infra and cluster resources",
+       "Monitored database pressure to find inefficient queries behind slowdowns and deadlocks",
+       "Built on-call rotation and alerting from scratch on AllQuiet, and ran enablement sessions for engineers and stakeholders"],
+     problem:"Little visibility into the platform, and database slowdowns that were hard to trace to a cause.",
+     approach:["Metrics, logs, traces and profiles collected through Alloy and OpenTelemetry into Mimir, Loki, Tempo and Pyroscope","Coverage grew until it spanned AWS cloud resources, infrastructure and every cluster","Alertmanager routed into a new AllQuiet on-call rotation","Database pressure dashboards pointed engineers at the queries causing slowdowns and deadlocks"],
+     diagram:
+`  apps ─┐  OTel SDK
+  k8s  ─┼──▶ Alloy ──▶ Mimir · Loki · Tempo · Pyroscope ──▶ Grafana
+  aws  ─┘                    │
+                       Alertmanager ──▶ AllQuiet on-call`,
+     outcome:"By the end, all of AWS, the infrastructure and the clusters were observable from one place.",
+     stack:["Grafana","Loki","Mimir","Tempo","Alloy","Prometheus","OpenTelemetry","Pyroscope","AllQuiet","RDS"]},
+    {id:"datadog-cost",name:"Datadog Cost Optimization",sub:"Client engagement at NoBS Tech",dates:"2025 – 2026",at:["nobs"],
+     bullets:["Hit a $100K/yr savings target on metrics alone, then identified a further ~$80K/yr",
+       "Levers: metric tagging and exclusions, log ingestion and indexing, retention"],
+     problem:"A client's Datadog bill had outgrown its value. The contract target was $100K/yr in savings across metrics and logs.",
+     approach:["Audited the account with AI-assisted workflows to find savings and inefficiencies","Improved metric tagging and excluded low-value metrics","Tuned log ingestion and indexing, and adjusted retention"],
+     outcome:"Just over $100K/yr in metrics savings implemented, plus ~$80K/yr more identified that the client had not found.",
+     stack:["Datadog","Claude Code"]},
+    {id:"claude-enablement",name:"Claude Code Plugin Marketplace & Skills",sub:"Engineering enablement & AI tooling",dates:"Jan 2026 – Apr 2026",at:["nobs"],
+     pdf:"Private GitHub-hosted Claude plugin marketplace, skills and workflows, incl. the Datadog savings audit",
+     bullets:["Introduced Claude Code to the whole company and set up a private, GitHub-hosted Claude plugin marketplace",
+       "Built skills and automated workflows, including the Datadog account audit used in client cost work"],
+     problem:"AI tooling was new to the company, and useful workflows lived in individual heads.",
+     approach:["Introduced Claude Code across the company","Configured a private GitHub repository as an internal Claude plugin marketplace","Built skills and workflows for common company use cases, including the Datadog savings audit","Taught engineers and non-technical teammates how to get real leverage from AI tools"],
+     outcome:"Claude Code became part of how the team works, and the Datadog audit workflow fed directly into client savings.",
+     stack:["Claude Code","Claude Desktop","GitHub","Datadog"]},
+    {id:"nix-devenv",name:"Reproducible Dev Environments with Nix",sub:"From the ReMatter infrastructure assessment",dates:"2024 – 2025",at:["rematter"],
+     pdf:"Reproducible local dev environments with Nix shell, delivered from the infrastructure assessment",
+     bullets:["Delivered reproducible local development environments with Nix shell, one of the main outcomes of the infrastructure assessment"],
+     problem:"The assessment found that local environments differed from machine to machine.",
+     approach:["Assessed infrastructure, operations and developer tooling to rank improvements","Declared each project's toolchain in a Nix shell so every engineer gets the same versions"],
+     outcome:"Delivered alongside ArgoCD and observability as the assessment's main projects.",
+     stack:["Nix"]},
+    {id:"flyr-etl",name:"Airflow ETL Platform & Canonical Data Model",sub:"Flyr",dates:"2018 – 2020",at:["flyr"],
+     bullets:["Idempotent Airflow pipelines moving hundreds of GBs per day for 10+ airline clients","A canonical data model so ML models could run on every airline's data"],
+     problem:"Every airline sent data in its own shape, and the data science team needed one.",
+     approach:["Dozens of idempotent Airflow jobs on Kubernetes, with Kafka, BigQuery and Dataproc","A canonical data model that normalized every client's data into one format"],
+     outcome:"Terabytes of data across 10+ airlines by the time I left, with a 5–8 engineer data team.",
+     stack:["Airflow","Kubernetes","Kafka","BigQuery","Dataproc","Python","SQL"]},
+    {id:"flyr-terraform",name:"Terraform GCP Rebuild",sub:"Flyr",dates:"Sep 2019 – Mar 2020",at:["flyr"],
+     bullets:["Reusable Terraform modules composed into segments, then full client deployments"],
+     problem:"New airline clients needed isolated infrastructure quickly and safely.",
+     approach:["Reusable modules for common components, composed into infrastructure segments and full deployments","Per-client data isolation and least-privilege IAM","Taken from proposal through design, build, test and release"],
+     outcome:"New client environments on demand.",
+     stack:["Terraform","GCP","IAM"]},
+    {id:"agari-dr",name:"AWS Availability-Zone DR Test",sub:"Agari",dates:"Dec 2016 – Feb 2017",at:["agari"],
+     bullets:["Simulated a full AZ failure in production with no data loss"],
+     problem:"Nobody knew for sure what would happen if an AWS availability zone went down.",
+     approach:["Normalized infrastructure across 3 AZs with Terraform and Ansible","Replicated data and shifted load across AZs","Stopped every resource in one AZ to simulate its failure"],
+     outcome:"No data loss and no lasting impact on performance or uptime.",
+     stack:["AWS","Terraform","Ansible"]},
   ],
   skills:[
-    {k:"cloud",label:"Cloud",groups:{aws:["EKS","EC2","RDS","S3","Lambda","Route53","IAM"],gcp:["GKE","BigQuery","Cloud Storage","IAM"]}},
-    {k:"iac_gitops",label:"IaC & GitOps",items:["Terraform","Terragrunt","Atlantis","Ansible","Kubernetes","ArgoCD","Helm","Kustomize"]},
-    {k:"observability",label:"Observability",items:["Datadog","OpenTelemetry","Prometheus","Grafana","Loki","Mimir","Tempo","Pyroscope","PagerDuty","OnCall","AllQuiet"]},
+    {k:"cloud",label:"Cloud",groups:{aws:["EKS","EC2","RDS","S3","Lambda","Glue","API Gateway","Route53","IAM"],gcp:["GKE","BigQuery","Cloud Storage","Dataproc","IAM"]}},
+    {k:"iac",label:"IaC",items:["Terraform","Terragrunt","Atlantis","Ansible","Nix"]},
+    {k:"kubernetes",label:"Kubernetes",items:["Kubernetes","ArgoCD","Helm","Kustomize","cert-manager","External Secrets"]},
+    {k:"ci_cd",label:"CI/CD",items:["GitHub Actions","ARC","Jenkins"]},
+    {k:"observability",label:"Observability",items:["Datadog","OpenTelemetry","Prometheus","Grafana","Loki","Mimir","Tempo","Alloy","Pyroscope","PagerDuty","AllQuiet"]},
+    {k:"data",label:"Data",items:["Airflow","Kafka","Elasticsearch","PostgreSQL","Redshift"]},
     {k:"ai_tools",label:"AI Tools",items:["Claude Code","Cursor","Notion AI"]},
     {k:"languages",label:"Languages",items:["Python","SQL","JavaScript","HCL","YAML","Bash"]},
     {k:"spoken",label:"Spoken",items:["English (native)","French (fluent)","German (basic)"]},
   ],
   // expiry checked on Credly 2026-12-11; expired certs are shown as a completed term, not removed
   certs:[
-    {id:"datadog-fundamentals",name:"Datadog Certified: Datadog Fundamentals",issuer:"Datadog",date:"2026-04",expires:"2029-04",url:"https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url"},
-    {id:"datadog-apm",name:"Datadog Certified: APM & Distributed Tracing",issuer:"Datadog",date:"2026-02",expires:"2029-02",url:"https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url"},
-    {id:"otca",name:"OpenTelemetry Certified Associate (OTCA)",issuer:"CNCF",date:"2025-03",expires:"2027-03",url:"https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url"},
-    {id:"cka",name:"Certified Kubernetes Administrator (CKA)",issuer:"CNCF",date:"2024-04",expires:"2027-04",url:"https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url"},
-    {id:"ckad",name:"Certified Kubernetes App Developer (CKAD)",issuer:"CNCF",date:"2024-06",expires:"2026-06",url:"https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url"},
-    {id:"terraform-associate",name:"HashiCorp Certified: Terraform Associate (003)",issuer:"HashiCorp",date:"2024-04",expires:"2026-04",url:"https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url"},
+    {id:"datadog-fundamentals",name:"Datadog Certified: Datadog Fundamentals",issuer:"Datadog",date:"2026-04",expires:"2029-04",url:"https://www.credly.com/badges/6ed39ad9-fd22-4c2a-8ff6-f3fe3f776ffa/public_url",covers:"Datadog platform fundamentals: agents, integrations, metrics, logs, dashboards and monitors"},
+    {id:"datadog-apm",name:"Datadog Certified: APM & Distributed Tracing",issuer:"Datadog",date:"2026-02",expires:"2029-02",url:"https://www.credly.com/badges/039ad468-f5b7-4b71-b4b6-4fab8bf32bf7/public_url",covers:"Application performance monitoring and distributed tracing in Datadog"},
+    {id:"otca",name:"OpenTelemetry Certified Associate (OTCA)",issuer:"CNCF",date:"2025-03",expires:"2027-03",url:"https://www.credly.com/badges/5a390a57-595f-4227-b5ca-ebde6706c3f9/public_url",covers:"OpenTelemetry APIs, SDKs, the Collector and observability fundamentals"},
+    {id:"cka",name:"Certified Kubernetes Administrator (CKA)",issuer:"CNCF",date:"2024-04",expires:"2027-04",url:"https://www.credly.com/badges/29b1635b-8e48-4c88-8960-635f63f2e7e7/public_url",covers:"Hands-on cluster administration: install, networking, storage, security and troubleshooting"},
+    {id:"ckad",name:"Certified Kubernetes App Developer (CKAD)",issuer:"CNCF",date:"2024-06",expires:"2026-06",url:"https://www.credly.com/badges/66a3e1d4-798f-4e44-a010-faf2ddffcea8/public_url",covers:"Designing, building and deploying cloud-native applications on Kubernetes"},
+    {id:"terraform-associate",name:"HashiCorp Certified: Terraform Associate (003)",issuer:"HashiCorp",date:"2024-04",expires:"2026-04",url:"https://www.credly.com/badges/f4cfab46-340a-469c-87c5-15eab267f1ad/public_url",covers:"Terraform workflow, state, modules and HCP Terraform"},
   ],
-  education:{school:"University of Waterloo",degree:"Bachelor of Software Engineering (BSE)",years:"2009 – 2015"},
+  education:{school:"University of Waterloo",degree:"Bachelor of Software Engineering (BSE)",years:"2009 – 2015",
+    coop:"2 years of co-op terms (Funzio, GREE, Datadog, S2 Games)",
+    courses:["Data structures & algorithms","Concurrency","Databases","Artificial intelligence","Cryptography","System security"]},
+  hobbies:[
+    {cmd:"skydive",args:"--exit-alt=13500ft --freefall",nice:-20,state:"R"},
+    {cmd:"climb",args:"--rope --belay-check",nice:-10,state:"R"},
+    {cmd:"hike",args:"--trail=next --no-cell-service",nice:0,state:"S"},
+    {cmd:"ski",args:"--first-chair",nice:-5,state:"S"},
+    {cmd:"travel",args:"--passport --itinerary=TBD",nice:0,state:"S"},
+    {cmd:"eat",args:"--good-food --reservations",nice:-15,state:"R"},
+  ],
 };
 
 /* ════════════════ helpers ════════════════ */
@@ -461,6 +611,12 @@ const run = (cmd) => `<span data-cmd="${esc(cmd)}">${esc(cmd)}</span>`;
 const TODAY = (()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 const certActive = c => c.expires >= TODAY;
 const activeCerts = () => R.certs.filter(certActive).length;
+const allTools = () => R.skills.flatMap(s=>s.items?s.items:Object.entries(s.groups).flatMap(([g,v])=>v));
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function usedIn(tool){
+  const t = tool.toLowerCase(), hit = x => (x.stack||[]).some(z=>z.toLowerCase()===t) || [x.context||"",...(x.bullets||[]),...(x.approach||[])].join(" ").toLowerCase().includes(t);
+  return {jobs:R.jobs.filter(hit), older:R.older.filter(hit), projects:R.projects.filter(hit)};
+}
 const skillCount = R.skills.reduce((n,s)=>n+(s.items?s.items.length:Object.values(s.groups).flat().length+Object.keys(s.groups).length),0);
 
 /* ════════════════ commands ════════════════ */
@@ -479,9 +635,9 @@ def(["help","?"], "list available commands", () => {
 ${rows.join("\n")}`;
 });
 const USAGE = {
-  "neofetch":"neofetch","kubectl":"kubectl get jobs -n career","describe":"kubectl describe job <name>",
+  "neofetch":"neofetch","kubectl":"kubectl get jobs -n career [--show-all]","describe":"kubectl describe job <name>",
   "terraform":"terraform plan -target=skills","helm":"helm list -n certs","ls":"ls projects",
-  "cat":"cat education.yaml","timeline":"timeline","contact":"contact",
+  "cat":"cat projects/<id>.md","timeline":"timeline","contact":"contact","git":"git log --oneline","htop":"htop","crontab":"crontab -l",
   "skim":"skim","man":"man patrick","pdf":"pdf","clear":"clear","history":"history",
 };
 
@@ -498,6 +654,7 @@ def(["neofetch","whoami","fastfetch"], "system info, but it's me", () => {
     ["Kernel","BSE, University of Waterloo"],["Shell","bash · python · hcl"],
     ["Packages",`${skillCount} (see ${run("terraform plan -target=skills")})`],
     ["Clusters","aws/eks · gcp/gke"],["Certs",`${R.certs.length} earned, ${activeCerts()} current (${run("helm list -n certs")})`],
+    ["Processes",`skydive, climb, hike, ski, travel, eat (${run("htop")})`],
     ["Contact",`<a href="mailto:${R.email}">${R.email}</a>`],
   ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
   const sw = ["--red","--orange","--yellow","--green","--cyan","--magenta","--fg"].map(v=>`<i style="background:var(${v})"></i>`).join("");
@@ -508,40 +665,85 @@ def(["neofetch","whoami","fastfetch"], "system info, but it's me", () => {
 
 def(["kubectl","k","jobs","experience"], "work experience as k8s Jobs", (args) => {
   const a = args.join(" ");
-  const m = a.match(/^(?:describe\s+(?:jobs?|job\.batch)\s+|describe\s+)(\S+)/);
+  let m = a.match(/^describe\s+(?:pods?|po)\s+(?:freefall\/)?(\S+)/);
+  if (m) return describePod(m[1]);
+  m = a.match(/^(?:describe\s+(?:jobs?|job\.batch)\s+|describe\s+)(\S+)/);
   if (m) return describeJob(m[1]);
+  if (/^get\s+(pods?|po)\b/.test(a)) return podsTable();
   if (/^get\s+(certs?|certificates?)/.test(a)) return CMDS.helm.fn([]);
+  if (/^top\b/.test(a)) return CMDS.htop.fn([]);
+  if (/-n\s+co-?op/.test(a)) {
+    const rows = R.coop.map(c=>`<tr><td class="c-cyan">${c.id}</td><td>${esc(c.company)}</td><td class="c-dim">${esc(c.role)}</td><td class="c-green">Complete</td><td>${esc(c.dates)}</td><td class="c-dim" style="white-space:normal">${esc(c.note)}</td></tr>`).join("");
+    return `<div class="table-wrap"><table class="kt ev" style="margin-left:0"><thead><tr><th>NAME</th><th>COMPANY</th><th>ROLE</th><th>STATUS</th><th>WHEN</th><th>NOTES</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ University of Waterloo co-op terms. Back to</span> ${run("kubectl get jobs -n career")}`;
+  }
   if (a && !/^get\s+(jobs?|job\.batch|all|po|pods)/.test(a)) return `<span class="c-red">error:</span> the server doesn't have a resource type "${esc(a.split(" ")[1]||a)}"\n<span class="c-dim">try</span> ${run("kubectl get jobs -n career")}`;
+  const all = /--show-all|-A\b|--all/.test(a);
   const rows = R.jobs.map(j=>`<tr class="row" data-cmd="kubectl describe job ${j.id}"><td class="c-cyan">${j.id}</td><td>${esc(j.company)}</td><td class="c-dim">${esc(j.role)}</td><td class="c-green">Complete</td><td>1/1</td><td>${age(j.start,j.end)}</td></tr>`).join("");
+  const old = all ? R.older.map(j=>`<tr class="row" data-cmd="kubectl describe job ${j.id}"><td class="c-cyan">${j.id}</td><td>${esc(j.company)}</td><td class="c-dim">${esc(j.role)}</td><td class="c-green">Complete</td><td>1/1</td><td class="c-dim">${esc(j.dates)}</td></tr>`).join("") : "";
   return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>COMPANY</th><th>ROLE</th><th>STATUS</th><th>COMPLETIONS</th><th>DURATION</th></tr></thead><tbody>
-<tr class="row" data-cmd="contact"><td class="c-yellow">next-role</td><td>your-company?</td><td class="c-dim">Senior DevOps / Platform</td><td class="c-yellow">Pending</td><td>0/1</td><td>—</td></tr>${rows}</tbody></table></div>
-<span class="c-dim">↳ click a row, or run</span> ${run("kubectl describe job rematter")}`;
+<tr class="row" data-cmd="contact"><td class="c-yellow">next-role</td><td>your-company?</td><td class="c-dim">Senior DevOps / Platform</td><td class="c-yellow">Pending</td><td>0/1</td><td>—</td></tr>${rows}${old}</tbody></table></div>
+<span class="c-dim">↳ click a row for the full story.</span> ${all ? run("kubectl get jobs -n co-op") : `<span class="c-dim">${R.older.length} earlier jobs hidden:</span> ${run("kubectl get jobs --show-all")}`}`;
 }, true);
 CMDS.kubectl.desc = "work experience as k8s Jobs";
 
+function podsTable(){
+  const j = R.jobs.find(x=>x.id==="freefall");
+  const rows = j.pods.map(p=>`<tr class="row" data-cmd="kubectl describe pod ${p.id}"><td class="c-cyan">freefall/${p.id}</td><td>1/1</td><td class="c-green">Completed</td><td>${esc(p.name)}</td><td class="c-dim">${esc(p.what)}</td></tr>`).join("");
+  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>READY</th><th>STATUS</th><th>CLIENT</th><th>ROLE</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ client engagements under Freefall Consulting. Click one.</span>`;
+}
+function describePod(id){
+  const j = R.jobs.find(x=>x.id==="freefall"), p = j.pods.find(x=>x.id===id||x.name.toLowerCase().startsWith(id.toLowerCase()));
+  if (!p) return `<span class="c-red">Error from server (NotFound):</span> pods "${esc(id)}" not found\n${podsTable()}`;
+  return `<span class="c-dim">Name:</span>         <span class="h">freefall/${p.id}</span>
+<span class="c-dim">Controlled By:</span> ${run("kubectl describe job freefall").replace(">kubectl describe job freefall<",">Job/freefall<")}
+<span class="c-dim">Client:</span>       <span class="c-cyan">${esc(p.name)}</span>
+<span class="c-dim">Role:</span>         ${esc(p.what)}
+<span class="c-dim">Status:</span>       <span class="c-green">Succeeded</span>
+<span class="c-dim">Logs:</span>
+<ul class="lst">${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
+<span class="c-dim">↳ other pods:</span> ${j.pods.filter(x=>x!==p).map(x=>run("kubectl describe pod "+x.id)).join("  ")}`;
+}
+
 function describeJob(id){
   const j = R.jobs.find(x=>x.id===id || x.company.toLowerCase().startsWith(id.toLowerCase()));
-  if (!j) return `<span class="c-red">Error from server (NotFound):</span> jobs.batch "${esc(id)}" not found\n<span class="c-dim">available:</span> ${R.jobs.map(x=>run("kubectl describe job "+x.id)).join("  ")}`;
-  const REASONS=["Shipped","Improved","Led","Built"];
-  const ev = `<table class="kt ev"><thead><tr><th>TYPE</th><th>REASON</th><th>FROM</th><th>MESSAGE</th></tr></thead><tbody>${j.bullets.map((b,i)=>`<tr><td>Normal</td><td class="c-green">${REASONS[i%4]}</td><td class="c-dim">job-controller</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table>`;
+  const o = !j && R.older.find(x=>x.id===id || x.company.toLowerCase().startsWith(id.toLowerCase()));
+  if (o) return `<span class="c-dim">Name:</span>           <span class="h">${o.id}</span>
+<span class="c-dim">Company:</span>        <span class="c-cyan">${esc(o.company)}</span>
+<span class="c-dim">Role:</span>           ${esc(o.role)}
+<span class="c-dim">When:</span>           ${esc(o.dates)}
+<span class="c-dim">Pods Statuses:</span>  0 Active / <span class="c-green">1 Succeeded</span> / 0 Failed
+<span class="c-dim">Events:</span>
+<ul class="lst">${o.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>${(o.related||[]).length?`\n<span class="c-dim">Related:</span>        ${o.related.map(r=>run("cat projects/"+r+".md")).join("  ")}`:""}`;
+  if (!j) return `<span class="c-red">Error from server (NotFound):</span> jobs.batch "${esc(id)}" not found\n<span class="c-dim">available:</span> ${[...R.jobs,...R.older].map(x=>run("kubectl describe job "+x.id)).join("  ")}`;
+  const REASONS=["Shipped","Improved","Led","Built","Scaled","Delivered"];
+  const ev = `<table class="kt ev"><thead><tr><th>TYPE</th><th>REASON</th><th>FROM</th><th>MESSAGE</th></tr></thead><tbody>${j.bullets.map((b,i)=>`<tr><td>Normal</td><td class="c-green">${REASONS[i%REASONS.length]}</td><td class="c-dim">job-controller</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table>`;
+  const scope = `<dl class="kv2">${j.scope.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  const stack = `<div class="wrapblk tagl">${j.stack.map(t=>run("terraform state show module.skills."+slug(t)).replace(`>terraform state show module.skills.${slug(t)}<`,`>${esc(t)}<`)).join(" ")}</div>`;
+  const pods = j.pods ? `\n<span class="c-dim">Pods:</span>           ${j.pods.map(p=>run("kubectl describe pod "+p.id).replace(`>kubectl describe pod ${p.id}<`,`>freefall/${p.id}<`)).join("  ")}` : "";
+  const rel = j.related.length ? `\n<span class="c-dim">Related:</span>        ${j.related.map(r=>run("cat projects/"+r+".md")).join("  ")}` : "";
   return `<span class="c-dim">Name:</span>           <span class="h">${j.id}</span>
 <span class="c-dim">Namespace:</span>      career
 <span class="c-dim">Company:</span>        <span class="c-cyan">${esc(j.company)}</span>
 <span class="c-dim">Role:</span>           ${esc(j.role)}
-<span class="c-dim">Labels:</span>         ${j.labels.map(l=>`<span class="c-mag">skill/${l}</span>`).join("\n                ")}
+<span class="c-dim">Labels:</span>         ${j.labels.map(l=>`<span class="c-mag">skill/${l}</span>`).join("  ")}
 <span class="c-dim">Start Time:</span>     ${fmt(j.start)}
 <span class="c-dim">Completed At:</span>   ${fmt(j.end)}
 <span class="c-dim">Duration:</span>       ${age(j.start,j.end)}
 <span class="c-dim">Pods Statuses:</span>  0 Active / <span class="c-green">1 Succeeded</span> / 0 Failed
-<span class="c-dim">Events:</span>${ev}`;
+<span class="c-dim">Annotations:</span>    <span class="c-dim">context:</span>
+<div class="wrapblk">${esc(j.context)}</div><span class="c-dim">Scope:</span>${scope}<span class="c-dim">Containers (stack):</span>  <span class="c-dim">click one</span>${stack}<span class="c-dim">Events:</span>${ev}${pods}${rel}`;
 }
 
-def(["terraform","tf","skills"], "skills as an infrastructure plan", () => {
+const tfItem = x => `<span data-cmd="terraform state show module.skills.${slug(x)}" class="c-yellow">"${esc(x)}"</span>`;
+def(["terraform","tf","skills"], "skills as an infrastructure plan", (args) => {
+  const a = args.join(" ");
+  const sm = a.match(/^state\s+show\s+(?:module\.)?skills\.(\S+)/);
+  if (sm) return skillShow(sm[1]);
   let add=0;
   const blocks = R.skills.map(s=>{
     let body;
-    if (s.groups) body = Object.entries(s.groups).map(([g,v])=>{add+=v.length+1;return `      <span class="c-green">+</span> ${pad(g,6)}= [${v.map(x=>`<span class="c-yellow">"${esc(x)}"</span>`).join(", ")}]`}).join("\n");
-    else { add+=s.items.length; body = `      <span class="c-green">+</span> tools = [${s.items.map(x=>`<span class="c-yellow">"${esc(x)}"</span>`).join(", ")}]`; }
+    if (s.groups) body = Object.entries(s.groups).map(([g,v])=>{add+=v.length+1;return `      <span class="c-green">+</span> ${pad(g,6)}= [${v.map(tfItem).join(", ")}]`}).join("\n");
+    else { add+=s.items.length; body = `      <span class="c-green">+</span> tools = [${s.items.map(tfItem).join(", ")}]`; }
     return `  <span class="c-dim"># module.${s.k} will be created</span>
   <span class="c-green">+ module "${s.k}"</span> {
 ${body}
@@ -555,18 +757,44 @@ ${blocks}
 
 <span class="b">Plan:</span> <span class="c-green">${add} to add</span>, 0 to change, <span class="c-red">0 to destroy</span>.
 
+<span class="c-dim">↳ click any tool to see where it was used, e.g.</span> ${run("terraform state show module.skills.argocd")}
 <span class="c-dim">Note: you didn't use the -out option. Run</span> ${run("contact")} <span class="c-dim">to apply.</span>`;
 });
+function skillShow(key){
+  const tool = allTools().find(t=>slug(t)===slug(key));
+  if (!tool) return `<span class="c-red">Error:</span> No instance found for the given address: module.skills.${esc(key)}\n<span class="c-dim">try</span> ${run("terraform plan -target=skills")}`;
+  const mod = R.skills.find(s=>(s.items||Object.values(s.groups).flat()).includes(tool));
+  const u = usedIn(tool);
+  const line = (k,v) => `    ${pad(k,12)}= ${v}`;
+  const where = [...u.jobs.map(j=>run("kubectl describe job "+j.id).replace(`>kubectl describe job ${j.id}<`,`>job/${j.id}<`)), ...u.older.map(j=>run("kubectl describe job "+j.id).replace(`>kubectl describe job ${j.id}<`,`>job/${j.id}<`))];
+  const projs = u.projects.map(p=>run("cat projects/"+p.id+".md"));
+  return `<span class="c-dim"># module.skills.${slug(tool)}:</span>
+resource <span class="c-green">"skill"</span> <span class="c-green">"${slug(tool)}"</span> {
+${line("name",`<span class="c-yellow">"${esc(tool)}"</span>`)}
+${line("module",`<span class="c-cyan">module.${mod.k}</span>`)}
+${line("used_in",where.length?"[ "+where.join(", ")+" ]":`<span class="c-dim">[] # tooling, not tied to one role</span>`)}
+${line("projects",projs.length?"[ "+projs.join(", ")+" ]":`<span class="c-dim">[]</span>`)}
+}`;
+}
 
-def(["helm","certs"], "certifications as Helm releases", () => {
+def(["helm","certs"], "certifications as Helm releases", (args=[]) => {
+  if (args[0]==="status") { const c=R.certs.find(x=>x.id===args[1]); if (c) { const on=certActive(c); return `<span class="c-dim">NAME:</span> <span class="h">${c.id}</span>
+<span class="c-dim">NAMESPACE:</span> certs
+<span class="c-dim">CHART:</span> ${esc(c.name)}
+<span class="c-dim">ISSUER:</span> ${esc(c.issuer)}
+<span class="c-dim">EARNED:</span> ${fmt(c.date)}
+<span class="c-dim">STATUS:</span> <span class="${on?"c-green":"c-dim"}">${on?"deployed":"completed"}</span>  <span class="c-dim">(${on?"valid through":"term ran to"} ${fmt(c.expires)})</span>
+<span class="c-dim">NOTES:</span>
+  ${esc(c.covers)}
+  verify: <a href="${c.url}" target="_blank" rel="noopener">credly.com/badges/${c.url.split("/")[4].slice(0,8)}…</a>`; } }
   const rows = R.certs.map(c=>{ const on=certActive(c);
-    return `<tr><td class="c-cyan"><a href="${c.url}" target="_blank" rel="noopener">${c.id}</a></td><td>${c.issuer.toLowerCase()}</td><td>${c.date}</td><td class="${on?"c-green":"c-dim"}">${on?"deployed":"completed"}</td><td class="c-dim">${on?"valid to "+c.expires:"term "+c.date+" → "+c.expires}</td><td>${esc(c.name)}</td></tr>`; }).join("");
-  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>NAMESPACE</th><th>EARNED</th><th>STATUS</th><th>TERM</th><th>CHART</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ ${R.certs.length} earned · ${activeCerts()} current · names link to the verified Credly badges</span>`;
+    return `<tr class="row" data-cmd="helm status ${c.id}"><td class="c-cyan">${c.id}</td><td>${c.issuer.toLowerCase()}</td><td>${c.date}</td><td class="${on?"c-green":"c-dim"}">${on?"deployed":"completed"}</td><td class="c-dim">${on?"valid to "+c.expires:"term "+c.date+" → "+c.expires}</td><td>${esc(c.name)}</td></tr>`; }).join("");
+  return `<div class="table-wrap"><table class="kt"><thead><tr><th>NAME</th><th>NAMESPACE</th><th>EARNED</th><th>STATUS</th><th>TERM</th><th>CHART</th></tr></thead><tbody>${rows}</tbody></table></div><span class="c-dim">↳ ${R.certs.length} earned · ${activeCerts()} current · click a release for details and its Credly link</span>`;
 });
 
 def(["ls"], "list projects and files", (args) => {
   if (args[0] && args[0].replace(/\/$/,"")==="projects") {
-    return R.projects.map(p=>`<span class="c-dim">-rw-r--r--  patrick  ${pad(p.dates,20)}</span>${run("cat projects/"+p.id+".md")}`).join("\n");
+    return R.projects.map(p=>`<span class="c-dim">-rw-r--r--  patrick  ${pad(p.dates,20)}</span>${run("cat projects/"+p.id+".md")}  <span class="c-dim"># ${esc(p.name)}</span>`).join("\n");
   }
   return `${run("ls projects")}<span class="c-cyan">/</span>   ${run("cat education.yaml")}   ${run("terraform plan -target=skills").replace(">terraform plan -target=skills<",">skills.tf<")}   ${run("helm list -n certs").replace(">helm list -n certs<",">certs.yaml<")}   ${run("pdf").replace(">pdf<",">resume.pdf<")}`;
 });
@@ -584,17 +812,31 @@ def(["cat","bat","less"], "read a file", (args) => {
   <span class="c-cyan">school</span>: <span class="c-yellow">"${e.school}"</span>
   <span class="c-cyan">degree</span>: <span class="c-yellow">"${e.degree}"</span>
   <span class="c-cyan">years</span>: <span class="c-yellow">"${e.years}"</span>
-  <span class="c-cyan">coop</span>: <span class="c-mag">true</span>  <span class="c-dim"># Waterloo co-op program</span>`;
+  <span class="c-cyan">coop</span>: <span class="c-yellow">"${e.coop}"</span>  <span class="c-dim">#</span> ${run("kubectl get jobs -n co-op")}
+  <span class="c-cyan">coursework</span>:
+${e.courses.map(c=>`    - ${esc(c)}`).join("\n")}`;
   }
   const pm = f.match(/^projects\/([\w-]+)(\.md)?$/);
   if (pm) {
     const p = R.projects.find(x=>x.id===pm[1]);
-    if (p) return `<span class="c-mag"># ${esc(p.name)}</span>
-<span class="c-dim">&gt; ${esc(p.sub)} · ${p.dates}</span>
+    if (p) { const at = p.at.map(id=>run("kubectl describe job "+id).replace(`>kubectl describe job ${id}<`,`>job/${id}<`)).join(" ");
+      return `<span class="c-mag"># ${esc(p.name)}</span>
+<span class="c-dim">&gt; ${esc(p.sub)} · ${p.dates} · ${at}</span>
 
-${p.bullets.map(b=>`<span class="c-green">-</span> ${esc(b)}`).join("\n")}`;
+<span class="c-yellow">## Problem</span>
+<div class="wrapblk">${esc(p.problem)}</div>
+<span class="c-yellow">## Approach</span>
+<ul class="lst">${p.approach.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>${p.diagram?`
+<span class="c-yellow">## Architecture</span>
+<code class="diag">${esc(p.diagram)}</code>`:""}
+<span class="c-yellow">## Outcome</span>
+<div class="wrapblk">${esc(p.outcome)}</div>
+<span class="c-yellow">## Stack</span>
+<div class="wrapblk tagl">${p.stack.map(t=>{const k=allTools().find(x=>x.toLowerCase()===t.toLowerCase());return k?run("terraform state show module.skills."+slug(k)).replace(`>terraform state show module.skills.${slug(k)}<`,`>${esc(t)}<`):`<span class="c-dim">${esc(t)}</span>`}).join(" ")}</div>
+<span class="c-dim">↳</span> ${run("ls projects")}`; }
   }
   if (f==="skills.tf") return CMDS.terraform.fn([]);
+  if (/^\.?hobbies/.test(f)) return CMDS.crontab.fn(["-l"]);
   if (/^certs/.test(f)) return CMDS.helm.fn([]);
   return `cat: ${esc(f||"")}: No such file or directory\n<span class="c-dim">try</span> ${run("ls")}`;
 });
@@ -612,6 +854,55 @@ def(["timeline","git"], "career as a gantt chart", () => {
 <span class="axis">${" ".repeat(11)}${axis}</span></div>
 <span class="c-dim">↳ ${R.years} years of continuous delivery. Click a lane to describe it.</span>`;
 });
+
+def(["git"], "career changelog", (args) => {
+  if (!/^log/.test(args[0]||"")) return `<span class="c-dim">try</span> ${run("git log --oneline")}`;
+  const ev = [];
+  R.jobs.forEach(j=>ev.push([j.start,"feat",`join ${j.company} as ${j.role}`,"kubectl describe job "+j.id]));
+  R.older.forEach(j=>{const y=j.dates.match(/(\w{3}) (\d{4})/);ev.push([y[2]+"-"+String(MON.indexOf(y[1])+1).padStart(2,"0"),"feat",`join ${j.company} as ${j.role}`,"kubectl describe job "+j.id])});
+  R.certs.forEach(c=>ev.push([c.date,"cert",c.name,"helm status "+c.id]));
+  [["2022-07","ship","per-PR ephemeral environments at Activision","gitops-ephemeral"],["2024-11","ship","ArgoCD GitOps rollout at ReMatter","gitops-ephemeral"],["2025-01","ship","observability platform at ReMatter","observability-stack"],["2026-01","ship","Claude Code plugin marketplace","claude-enablement"],["2019-09","ship","Terraform GCP rebuild at Flyr","flyr-terraform"],["2016-12","test","AWS AZ failure drill at Agari, no data loss","agari-dr"]].forEach(([d,t,m,p])=>ev.push([d,t,m,"cat projects/"+p+".md"]));
+  ev.push(["2015-03","edu","graduate University of Waterloo (BSE)","cat education.yaml"]);
+  ev.sort((a,b)=>a[0]<b[0]?1:-1);
+  const hash = s => { let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h.toString(16).padStart(7,"0").slice(0,7); };
+  const col = {feat:"c-green",cert:"c-mag",ship:"c-cyan",edu:"c-yellow",test:"c-orange"};
+  return `<span class="c-yellow">${hash("HEAD")}</span> <span class="c-cyan">(HEAD -&gt; main)</span> <span class="c-yellow">wip:</span> looking for the next role  <span class="c-dim">${run("contact")}</span>\n` +
+    ev.map(([d,t,m,c])=>`<span class="c-yellow">${hash(d+m)}</span> <span class="c-dim">${d}</span> <span class="${col[t]}">${t}:</span> <span data-cmd="${esc(c)}">${esc(m)}</span>`).join("\n");
+});
+
+let htopTimer = null;
+def(["htop","top","hobbies","btop"], "what runs when I'm off the clock", () => {
+  const id = "htop"+Date.now();
+  const H = R.hobbies;
+  let t = 0, alt = 13500;
+  const frame = () => {
+    t++; alt = alt<=0 ? 13500 : alt - (alt>3000 ? 1200 : 300);
+    const cpu = H.map((h,i)=> h.cmd==="skydive" ? 97+((t*7)%3) : Math.round(18+38*Math.abs(Math.sin(t*0.7+i*1.3))));
+    const bar = (n,w=22) => "|".repeat(Math.round(n/100*w)).padEnd(w," ");
+    const ad = Math.min(100, 60+((t*13)%40));
+    const head =
+`  adrenaline[<span class="bar">${bar(ad)}</span>${String(ad).padStart(3)}%]   Tasks: <span class="c-green">${H.length}</span>, ${H.filter(h=>h.state==="R").length} running
+  wanderlust[<span class="bar2">${bar(88)}</span> 88%]   Load average: weekend weekend weekend
+  appetite  [<span class="bar3">${bar(75+((t*5)%20))}</span>${String(75+((t*5)%20)).padStart(3)}%]   Altitude: <span class="c-cyan">${String(Math.max(alt,0)).padStart(5)} ft</span> ${alt>3000?"<span class='c-yellow'>↓ freefall</span>":"<span class='c-green'>⛬ canopy open</span>"}\n`;
+    const rows = H.map((h,i)=>`<span class="${i===t%H.length?"sel":""}"> ${String(4200+i*17).padStart(5)} patrick  ${String(h.nice).padStart(3)}  ${h.state}  ${String(cpu[i]).padStart(4)}.0  <span class="c-green">${h.cmd}</span> <span class="c-dim">${esc(h.args)}</span></span>`).join("\n");
+    return head + `\n<span class="hdr">   PID USER      NI  S  CPU%  Command                                         </span>\n` + rows +
+      `\n\n<span class="fk">F1</span>Help <span class="fk">F5</span>Tree <span class="fk">F10</span>Quit   <span class="c-dim">or</span> ${run("crontab -l")}`;
+  };
+  clearInterval(htopTimer);
+  setTimeout(()=>{ const el=document.getElementById(id); if(!el) return; let n=0;
+    htopTimer = setInterval(()=>{ const e=document.getElementById(id); if(!e||++n>40){clearInterval(htopTimer);return;} e.innerHTML=frame(); }, 700); }, 50);
+  return `<div class="htop" id="${id}">${frame()}</div>`;
+});
+
+def(["crontab"], "my off-hours schedule", () =>
+`<span class="c-dim"># ┌──── min   ┌── hour   ┌ day-of-month   ┌ month   ┌ day-of-week</span>
+<span class="c-dim"># m  h   dom mon dow   command</span>
+  0  7   *   *   SAT   <span class="c-green">skydive</span> <span class="c-dim">--exit-alt=13500ft</span>          <span class="c-dim"># weather permitting</span>
+  30 8   *   *   SUN   <span class="c-green">climb</span> <span class="c-dim">--rope || hike --trail=next</span>
+  0  6   *   12-3 SAT  <span class="c-green">ski</span> <span class="c-dim">--first-chair</span>                <span class="c-dim"># ski season</span>
+  0  19  *   *   FRI   <span class="c-green">eat</span> <span class="c-dim">--good-food --somewhere-new</span>
+  @yearly              <span class="c-green">travel</span> <span class="c-dim">--passport --itinerary=TBD</span>
+<span class="c-dim">↳ live view:</span> ${run("htop")}`);
 
 def(["contact","mail","hire"], "how to reach me", () =>
 `<span class="c-green">✓</span> email    <a href="mailto:${R.email}">${R.email}</a>
@@ -642,11 +933,16 @@ const COMPLETIONS = [
   "help","neofetch","whoami","kubectl get jobs -n career",...R.jobs.map(j=>"kubectl describe job "+j.id),
   "terraform plan -target=skills","helm list -n certs","ls","ls projects",...R.projects.map(p=>"cat projects/"+p.id+".md"),
   "cat education.yaml","timeline","contact","skim","man patrick","pdf","clear","history","sudo hire patrick",
+  "kubectl get jobs --show-all","kubectl get jobs -n co-op","kubectl get pods -l job=freefall",...R.older.map(j=>"kubectl describe job "+j.id),
+  ...R.jobs.find(j=>j.id==="freefall").pods.map(p=>"kubectl describe pod "+p.id),
+  ...allTools().map(t=>"terraform state show module.skills."+slug(t)),...R.certs.map(c=>"helm status "+c.id),
+  "git log --oneline","htop","crontab -l",
 ];
 
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
 
 function exec(raw){
+  clearInterval(htopTimer);
   const line = raw.trim().replace(/\s+/g," ");
   const block = document.createElement("div"); block.className="entry";
   block.innerHTML = `<div class="prompt">${PROMPT} <span class="cmdtext">${esc(line)}</span></div>`;
@@ -701,9 +997,9 @@ screen.addEventListener("click", e=>{
 });
 
 /* chips, tabs, quick-nav all just type commands */
-const CHIPS = ["help","neofetch","kubectl get jobs -n career","terraform plan -target=skills","helm list -n certs","ls projects","timeline","contact","man patrick"];
+const CHIPS = ["help","neofetch","kubectl get jobs -n career","kubectl describe job rematter","ls projects","cat projects/gitops-ephemeral.md","terraform plan -target=skills","helm list -n certs","git log --oneline","htop","man patrick"];
 $("#chips").innerHTML = CHIPS.map(c=>`<button class="chip" data-run="${c}"><span class="dollar">$</span> ${c}</button>`).join("");
-const NAV = [["whoami","neofetch"],["experience","kubectl get jobs -n career"],["projects","ls projects"],["skills","terraform plan -target=skills"],["certifications","helm list -n certs"],["education","cat education.yaml"],["timeline","timeline"],["contact","contact"]];
+const NAV = [["whoami","neofetch"],["experience","kubectl get jobs -n career"],["projects","ls projects"],["skills","terraform plan -target=skills"],["certifications","helm list -n certs"],["education","cat education.yaml"],["timeline","timeline"],["changelog","git log --oneline"],["off hours","htop"],["contact","contact"]];
 $("#nav").innerHTML = NAV.map(([l,c])=>`<button data-run="${c}"><span>${l}</span><span class="c">${c}</span></button>`).join("");
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-run]"); if (b) { if (document.body.dataset.mode!=="term") setMode("term"); typeAndRun(b.dataset.run, 14); } });
 function syncTabs(line){
@@ -737,9 +1033,11 @@ function renderPrint(){
   const sk = []; let n=0;
   R.skills.forEach(s=>{ if (s.groups) Object.entries(s.groups).forEach(([g,v])=>{n+=v.length;sk.push(`<dt>${s.k}.<span class="m">${g}</span></dt><dd><span class="d">= </span>${v.map(esc).join('<span class="f"> · </span>')}</dd>`)});
     else { n+=s.items.length; sk.push(`<dt>${s.k}</dt><dd><span class="d">= </span>${s.items.map(esc).join('<span class="f"> · </span>')}</dd>`); } });
-  const projects = R.projects.map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d">${p.dates}</span></div><ul>${p.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
+  const PDFPROJ = ["gitops-ephemeral","observability-stack","claude-enablement","nix-devenv"];
+  const projects = R.projects.filter(p=>PDFPROJ.includes(p.id)).map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d">${p.dates}</span></div><ul><li>${esc(p.pdf||p.bullets[0])}</li></ul></div>`).join("");
   const certs = `<table class="pt"><thead><tr><th>NAME</th><th>EARNED</th><th>STATUS</th><th>THROUGH</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>{const on=certActive(c);return `<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td class="d">${c.date}</td><td class="${on?"g":"d"}">${on?"deployed":"completed"}</td><td class="d">${c.expires}</td><td>${esc(c.name)}</td></tr>`}).join("")}</tbody></table>`;
   const e = R.education;
+  const older = `<table class="pt"><tbody>${R.older.map(j=>`<tr><td class="y">${j.id}</td><td class="co">${esc(j.company)}</td><td class="c">${esc(j.role)}</td><td class="d">${esc(j.dates)}</td></tr>`).join("")}<tr><td class="y">co-op</td><td colspan="3"><span class="d">Datadog · S2 Games · GREE · Funzio (2011 – 2013)</span></td></tr></tbody></table>`;
   $("#pdoc").innerHTML = `
   <div class="pd-top"><span>● ● ●&nbsp;&nbsp; patrick@career: ~/resume — zsh</span><span>resume.pdf</span></div>
   ${cmd("whoami")}
@@ -755,12 +1053,16 @@ function renderPrint(){
   <div class="pblock"><dl class="pskills">${sk.join("")}</dl><div class="d" style="margin-top:1mm"><span class="g">✓</span> ${n} resources managed · 0 drift detected</div></div></div>
   ${cmd("kubectl get jobs -n career -o wide","work experience")}
   <div class="pblock">${jobs}</div>
+  <div class="keep">${cmd("kubectl get jobs --show-all | tail -4","earlier roles")}
+  <div class="pblock">${older}</div></div>
   <div class="keep">${cmd("ls -l ~/projects","selected projects")}
   <div class="pblock">${projects}</div></div>
   <div class="keep">${cmd("helm list -n certs --all","verified on credly.com")}
   <div class="pblock">${certs}</div></div>
   <div class="keep">${cmd("cat education.yaml")}
-  <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span></div></div>
+  <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span><br><span class="c">coop</span>: <span class="y">"${e.coop}"</span></div></div>
+  <div class="keep">${cmd("crontab -l","off hours")}
+  <div class="pblock"><span class="d">0 7 * * SAT</span>  <span class="g">skydive</span> <span class="d">·</span>   <span class="d">@weekly</span>  <span class="g">climb</span> <span class="d">|</span> <span class="g">hike</span> <span class="d">|</span> <span class="g">ski</span>   <span class="d">·</span>   <span class="d">@yearly</span>  <span class="g">travel</span>   <span class="d">·</span>   <span class="d">@daily</span>  <span class="g">eat</span> <span class="d">--good-food</span></div></div>
   <div class="pcmd pend"><span class="ar">❯</span> <span class="t">contact</span>  <span class="cm"># ${R.email} · interactive version at ${R.site}</span></div>
   <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>
   <div class="pd-bot"><span>[career] 0:zsh*</span><span><button onclick="setMode('term')">open the interactive terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></span></div>`;

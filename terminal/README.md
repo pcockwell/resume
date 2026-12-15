@@ -37,3 +37,13 @@ A GitHub Action could run that on every push so the PDF never drifts from the si
 - Pre-render the skim HTML at build time (Jekyll `_data/resume.yml` or a tiny script) so
   search engines, ATS crawlers and no-JS readers get the content without running JS.
 - Move data to `resume.json` (JSON Resume schema) so tailored variants are just data overlays.
+
+## Drill-down commands (v5)
+
+- `kubectl describe job <id>`: context, scope, clickable stack, events and related projects
+- `kubectl get jobs --show-all` (earlier roles), `kubectl get jobs -n co-op`
+- `kubectl get pods` / `kubectl describe pod <client>`: Freefall client engagements
+- `cat projects/<id>.md`: case study with problem, approach, ASCII architecture, outcome and stack
+- `terraform state show module.skills.<tool>`: where a tool was used
+- `helm status <cert>`, `git log --oneline` (career changelog)
+- `htop` (live, animated off-hours processes) and `crontab -l`
