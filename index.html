@@ -271,12 +271,9 @@ body[data-mode="skim"] .skim{display:block}
   --pgreen:#b6ffbf;--pcyan:#7dffb0;--pyellow:#d8ff8a;--pmag:#9dffd0;--pred:#ff8a7a;--porange:#e9ff8a;--pglow:0 0 1.2pt rgba(141,255,156,.55)}
 #pdoc{display:none}
 @page{
-  size:letter; margin:13mm 14mm 13mm;
-  background:var(--pbg);
-  @top-left{content:"● ● ●   patrick@career: ~/resume — zsh";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
-  @top-right{content:"resume.pdf";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
-  @bottom-left{content:"[career] 0:zsh*  1:k9s  2:logs";font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
-  @bottom-right{content:"pcockwell.github.io/resume  ·  " counter(page) "/" counter(pages);font:7pt 'JetBrains Mono',monospace;color:var(--pdim)}
+  size:letter; margin:12mm 15mm 12mm;
+  @bottom-left{content:"❯ open https://pcockwell.github.io/resume";font:6.8pt 'JetBrains Mono',monospace;color:#8c959f}
+  @bottom-right{content:counter(page) " / " counter(pages);font:6.8pt 'JetBrains Mono',monospace;color:#8c959f}
 }
 /* #pdoc = the terminal document. On screen it IS skim mode; in print it is the PDF. */
   #pdoc{font:13.5px/1.55 'JetBrains Mono',monospace;color:var(--pfg);text-shadow:var(--pglow)}
@@ -324,6 +321,50 @@ body[data-mode="skim"] #pdoc{display:block;max-width:900px;margin:0 auto 24px;ba
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .topbar,.term-layout,.skim{display:none!important}
   .app{padding:0;max-width:none;display:block}
+  /* white-paper print: code-style structure, readable sans body */
+  :root,[data-print]{--pbg:#ffffff;--pbg2:#f6f8fa;--pline:#d0d7de;--pfg:#1f2328;--pdim:#656d76;--pfaint:#afb8c1;
+    --pgreen:#1a7f37;--pcyan:#0969da;--pyellow:#9a6700;--pmag:#8250df;--pred:#cf222e;--porange:#bc4c00;--pglow:none}
+  html,body{background:#fff!important}
+  #pdoc,body[data-mode="skim"] #pdoc{font-size:7.9pt;line-height:1.45;color:var(--pfg)}
+  .pcmd{margin:4.2mm 0 1.8mm;font-size:8.6pt}
+  .pcmd .ar{color:var(--pgreen);font-weight:700}
+  .pcmd .t{color:var(--pfg)}
+  .pcmd::after{border-bottom:.6pt solid var(--pline);margin-top:1.1mm}
+  .pblock{padding-left:0}
+  .ph-name{font-size:24pt;margin:.5mm 0 .8mm}
+  .ph-name .cur{background:var(--pgreen)}
+  .ph-role{font:600 10.5pt 'Inter',sans-serif;color:var(--pcyan)}
+  .ph-kv{grid-template-columns:max-content 1fr max-content 1fr max-content 1fr;margin-top:2.2mm;font-size:7.6pt}
+  .ph-kv dt{color:var(--pdim)} .ph-kv dt::after{content:":"}
+  .ph-bio{font:9pt/1.5 'Inter',sans-serif;color:#424a53;margin-top:2.6mm;padding:2mm 3mm;background:var(--pbg2);border-left:2pt solid var(--pgreen);border-radius:0 3pt 3pt 0}
+  .ph-bio .hash{display:none}
+  .pskills{gap:.9mm 5mm}
+  .pskills dt{color:var(--pcyan);font-size:7.6pt;padding-top:.3mm}
+  .pskills dd{font:8.6pt/1.45 'Inter',sans-serif}
+  .pskills dd .d{display:none}
+  .pskills dd .f{color:var(--pfaint)}
+  .pskill-note{font-size:7.2pt}
+  .pjob{margin-bottom:3.2mm}
+  .pjob-h{align-items:baseline;border-bottom:0}
+  .pjob-h .id{font-size:7pt;color:var(--pdim);background:var(--pbg2);border:.5pt solid var(--pline);border-radius:2.5pt;padding:.1mm 1.4mm;margin-right:2mm}
+  .pjob-h .co{font:700 10pt 'Inter',sans-serif;color:var(--pfg)}
+  .pjob-h .sep{display:none}
+  .pjob-h .c{font:500 9pt 'Inter',sans-serif;color:var(--pcyan);margin-left:2mm}
+  .pjob-h .rt{font-size:7.4pt;white-space:nowrap}
+  .pjob-h .rt .g{display:none}
+  .pjob ul{margin-top:.9mm}
+  .pjob li{font:8.8pt/1.45 'Inter',sans-serif;grid-template-columns:5.5mm 1fr;color:#24292f;margin-bottom:.25mm}
+  .pjob li::before{font:8pt 'JetBrains Mono',monospace;color:var(--pfaint);padding-top:.2mm}
+  .pjob li b{font-weight:600}
+  table.pt{font-size:7.6pt}
+  table.pt th{font-size:6.8pt;letter-spacing:.06em;border-bottom:.5pt solid var(--pline);padding-bottom:.8mm}
+  table.pt td{padding:.6mm 4mm .6mm 0}
+  table.pt td.sans{font:8.6pt 'Inter',sans-serif}
+  table.pt td.c.sans{color:var(--pcyan)}
+  table.pt .co{font:600 8.8pt 'Inter',sans-serif}
+  .pedu{font:8.8pt/1.5 'Inter',sans-serif}
+  .pedu b{font-weight:700}
+  .pcron{font-size:7.6pt}
 }
 </style>
 </head>
@@ -1029,15 +1070,15 @@ tick(); setInterval(tick, 30000);
 function renderPrint(){
   const cmd = (c, note="") => `<div class="pcmd"><span class="ar">❯</span> <span class="t">${esc(c)}</span>${note?`  <span class="cm"># ${esc(note)}</span>`:""}</div>`;
   const span = j => `${fmt(j.start)} → ${fmt(j.end)}`;
-  const jobs = R.jobs.map(j=>`<div class="pjob"><div class="pjob-h"><span><span class="y">${j.id}</span>  <span class="co">${esc(j.company)}</span> <span class="d">·</span> <span class="c">${esc(j.role)}</span></span><span><span class="g">Complete</span> <span class="d">${span(j)}</span></span></div><ul>${j.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
+  const jobs = R.jobs.map(j=>`<div class="pjob"><div class="pjob-h"><span><span class="y id">${j.id}</span>  <span class="co">${esc(j.company)}</span> <span class="d sep">·</span> <span class="c">${esc(j.role)}</span></span><span class="rt"><span class="g">Complete</span> <span class="d">${span(j)}</span></span></div><ul>${j.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`).join("");
   const sk = []; let n=0;
   R.skills.forEach(s=>{ if (s.groups) Object.entries(s.groups).forEach(([g,v])=>{n+=v.length;sk.push(`<dt>${s.k}.<span class="m">${g}</span></dt><dd><span class="d">= </span>${v.map(esc).join('<span class="f"> · </span>')}</dd>`)});
     else { n+=s.items.length; sk.push(`<dt>${s.k}</dt><dd><span class="d">= </span>${s.items.map(esc).join('<span class="f"> · </span>')}</dd>`); } });
   const PDFPROJ = ["gitops-ephemeral","observability-stack","claude-enablement","nix-devenv"];
-  const projects = R.projects.filter(p=>PDFPROJ.includes(p.id)).map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d">${p.dates}</span></div><ul><li>${esc(p.pdf||p.bullets[0])}</li></ul></div>`).join("");
-  const certs = `<table class="pt"><thead><tr><th>NAME</th><th>EARNED</th><th>STATUS</th><th>THROUGH</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>{const on=certActive(c);return `<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td class="d">${c.date}</td><td class="${on?"g":"d"}">${on?"deployed":"completed"}</td><td class="d">${c.expires}</td><td>${esc(c.name)}</td></tr>`}).join("")}</tbody></table>`;
+  const projects = R.projects.filter(p=>PDFPROJ.includes(p.id)).map(p=>`<div class="pjob"><div class="pjob-h"><span><span class="m id">${p.id}.md</span>  <span class="co">${esc(p.name)}</span></span><span class="d rt">${p.dates}</span></div><ul><li>${esc(p.pdf||p.bullets[0])}</li></ul></div>`).join("");
+  const certs = `<table class="pt"><thead><tr><th>NAME</th><th>EARNED</th><th>STATUS</th><th>THROUGH</th><th>CHART</th></tr></thead><tbody>${R.certs.map(c=>{const on=certActive(c);return `<tr><td class="c"><a href="${c.url}">${c.id}</a></td><td class="d">${c.date}</td><td class="${on?"g":"d"}">${on?"deployed":"completed"}</td><td class="d">${c.expires}</td><td class="sans">${esc(c.name)}</td></tr>`}).join("")}</tbody></table>`;
   const e = R.education;
-  const older = `<table class="pt"><tbody>${R.older.map(j=>`<tr><td class="y">${j.id}</td><td class="co">${esc(j.company)}</td><td class="c">${esc(j.role)}</td><td class="d">${esc(j.dates)}</td></tr>`).join("")}<tr><td class="y">co-op</td><td colspan="3"><span class="d">Datadog · S2 Games · GREE · Funzio (2011 – 2013)</span></td></tr></tbody></table>`;
+  const older = `<table class="pt"><tbody>${R.older.map(j=>`<tr><td class="y">${j.id}</td><td class="co">${esc(j.company)}</td><td class="c sans">${esc(j.role)}</td><td class="d">${esc(j.dates)}</td></tr>`).join("")}<tr><td class="y">co-op</td><td colspan="3"><span class="d">Datadog · S2 Games · GREE · Funzio (2011 – 2013)</span></td></tr></tbody></table>`;
   $("#pdoc").innerHTML = `
   <div class="pd-top"><span>● ● ●&nbsp;&nbsp; patrick@career: ~/resume — zsh</span><span>resume.pdf</span></div>
   ${cmd("whoami")}
@@ -1047,22 +1088,22 @@ function renderPrint(){
     <dl class="ph-kv"><dt>email</dt><dd><a href="mailto:${R.email}">${R.email}</a></dd><dt>uptime</dt><dd class="g">${R.years} years in DevOps</dd>
       <dt>github</dt><dd><a href="https://${R.github}">${R.github}</a></dd><dt>region</dt><dd>${R.location}</dd>
       <dt>web</dt><dd><a href="https://${R.site}">${R.site}</a></dd><dt>status</dt><dd class="g">● Ready · open to work</dd></dl>
-    <div class="ph-bio"># ${esc(R.bio)}</div>
+    <div class="ph-bio"><span class="hash"># </span>${esc(R.bio)}</div>
   </div>
   <div class="keep">${cmd("terraform state show module.skills")}
-  <div class="pblock"><dl class="pskills">${sk.join("")}</dl><div class="d" style="margin-top:1mm"><span class="g">✓</span> ${n} resources managed · 0 drift detected</div></div></div>
+  <div class="pblock"><dl class="pskills">${sk.join("")}</dl><div class="d pskill-note" style="margin-top:1mm"><span class="g">✓</span> ${n} resources managed · 0 drift detected</div></div></div>
+  <div class="keep">${cmd("ls -l ~/projects","selected projects")}
+  <div class="pblock">${projects}</div></div>
   ${cmd("kubectl get jobs -n career -o wide","work experience")}
   <div class="pblock">${jobs}</div>
   <div class="keep">${cmd("kubectl get jobs --show-all | tail -4","earlier roles")}
   <div class="pblock">${older}</div></div>
-  <div class="keep">${cmd("ls -l ~/projects","selected projects")}
-  <div class="pblock">${projects}</div></div>
   <div class="keep">${cmd("helm list -n certs --all","verified on credly.com")}
   <div class="pblock">${certs}</div></div>
   <div class="keep">${cmd("cat education.yaml")}
   <div class="pblock"><span class="c">school</span>: <span class="y">"${e.school}"</span>   <span class="c">degree</span>: <span class="y">"${e.degree}"</span>   <span class="c">years</span>: <span class="y">"${e.years}"</span><br><span class="c">coop</span>: <span class="y">"${e.coop}"</span></div></div>
   <div class="keep">${cmd("crontab -l","off hours")}
-  <div class="pblock"><span class="d">0 7 * * SAT</span>  <span class="g">skydive</span> <span class="d">·</span>   <span class="d">@weekly</span>  <span class="g">climb</span> <span class="d">|</span> <span class="g">hike</span> <span class="d">|</span> <span class="g">ski</span>   <span class="d">·</span>   <span class="d">@yearly</span>  <span class="g">travel</span>   <span class="d">·</span>   <span class="d">@daily</span>  <span class="g">eat</span> <span class="d">--good-food</span></div></div>
+  <div class="pblock pcron"><span class="d">0 7 * * SAT</span>  <span class="g">skydive</span> <span class="d">·</span>   <span class="d">@weekly</span>  <span class="g">climb</span> <span class="d">|</span> <span class="g">hike</span> <span class="d">|</span> <span class="g">ski</span>   <span class="d">·</span>   <span class="d">@yearly</span>  <span class="g">travel</span>   <span class="d">·</span>   <span class="d">@daily</span>  <span class="g">eat</span> <span class="d">--good-food</span></div></div>
   <div class="pcmd pend"><span class="ar">❯</span> <span class="t">contact</span>  <span class="cm"># ${R.email} · interactive version at ${R.site}</span></div>
   <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>
   <div class="pd-bot"><span>[career] 0:zsh*</span><span><button onclick="setMode('term')">open the interactive terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></span></div>`;
