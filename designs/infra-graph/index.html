@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Cockwell — Career topology</title>
+<meta name="claude:search" content="An interactive resume drawn as an infrastructure architecture diagram. Roles are environments on a timeline, projects are workloads, skills sit in subnets below and certifications validate them; pan, zoom, hover, filter and click a skill to see traffic flow to where it was used. A replayable terraform-apply intro builds the career node by node, and a document view gives a clean printable resume with a skill-by-role matrix.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  — an engineer's design doc: precise, calm, a little playful in the interactions.
+   IDEA   — the career is a cloud architecture diagram: roles are environments on a timeline,
+            projects are workloads, skills live in subnets, certifications are the trust store.
+   PICTURE— the diagram itself, full-bleed, pannable; traffic animates along edges you select.
+   COLOUR — whiteboard ground + ink; each skill family wears its tool's own colour
+            (Terraform purple, Kubernetes blue, Prometheus orange, cloud teal, AI magenta).
+   TYPE   — IBM Plex Sans for reading, Plex Mono for resource addresses. LAYOUT — topbar, canvas, inspector. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f2,#0d1316);--grid:light-dark(#d5dbd4,#1c262b);
+  --ink:light-dark(#10202a,#e5ecea);--mut:light-dark(#56656d,#93a3a9);
+  --card:light-dark(#ffffff,#152026);--line:light-dark(#c9d1cd,#2b3940);--zone:light-dark(#8e9b95,#4b5b62);
+  --panel:light-dark(#ffffffee,#111a1fee);
+  --c-lang:light-dark(#5b6b78,#9fb0bd);--c-cloud:light-dark(#0b8f7d,#2fc7b1);--c-iac:light-dark(#7b42bc,#ae86ea);
+  --c-k8s:light-dark(#2f63d8,#6f9dff);--c-obs:light-dark(#e2531f,#ff8155);--c-ai:light-dark(#b8249f,#ea74da);
+  --c-role:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--c-k8s);outline-offset:2px}
+
+/* top bar */
+.top{position:relative;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(2vw,14px);background:var(--card);border-bottom:1px solid var(--line)}
+.who h1{margin:0;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.who p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.who a{color:inherit}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg a{padding:9px 14px;font-size:14px;font-weight:500;color:var(--mut);text-decoration:none;min-height:40px;display:flex;align-items:center}
+.seg a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--zone)}
+.btn.run{background:var(--c-iac);border-color:var(--c-iac);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:13px}
+.search{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:40px;font-size:16px;width:180px;color:var(--ink)}
+
+/* topology */
+.app{position:absolute;inset:var(--topH,66px) 0 0 0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.view{position:relative;overflow:hidden;cursor:grab;touch-action:none;
+  background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px);background-size:24px 24px}
+.view.drag{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world.ease{transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.zone{fill:color-mix(in srgb,var(--card) 55%,transparent);stroke:var(--zone);stroke-width:1.2;stroke-dasharray:6 5}
+.subnet{fill:color-mix(in srgb,var(--c) 7%,transparent);stroke:var(--c);stroke-width:1.2;stroke-dasharray:2 4}
+.zl,.sl{font:600 13px "IBM Plex Mono",monospace;fill:var(--mut)}
+.sl{fill:var(--c)}
+.tick{stroke:var(--zone);stroke-width:1}.tl{font:500 12px "IBM Plex Mono",monospace;fill:var(--mut)}
+.tree{stroke:var(--zone);stroke-width:1.2;fill:none}
+.e{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.22;transition:opacity .2s}
+.e.cert{stroke-dasharray:3 4}
+.focus .e{opacity:.04}
+.focus .e.lit{opacity:.95;stroke-width:2.2;stroke-dasharray:7 9;animation:flow .9s linear infinite}
+.e.off{opacity:0!important}
+@keyframes flow{to{stroke-dashoffset:-32}}
+
+.n{position:absolute;display:flex;flex-direction:column;justify-content:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;cursor:pointer;transition:opacity .2s,box-shadow .2s,transform .2s;box-shadow:0 1px 0 var(--line)}
+.n:hover{box-shadow:0 0 0 2px var(--c,var(--ink))}
+.n .k{font:500 12px "IBM Plex Mono",monospace;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n b{font-size:16px;line-height:1.2;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n.role{border-left:5px solid var(--ink)}
+.n.role b{font-size:16.5px}
+.n.proj b{font-size:15px;font-weight:500}
+.n.proj::before{content:"";position:absolute;left:-12px;top:50%;width:12px;border-top:1.2px solid var(--zone)}
+.n.skill{flex-direction:row;align-items:center;gap:8px;padding:0 10px;border-radius:8px;font-size:15px;font-weight:500;white-space:nowrap}
+.n.skill i{width:9px;height:9px;border-radius:2px;background:var(--c);flex:none}
+.n.cert{border-style:dashed;border-color:var(--c)}
+.n.cert b{font-size:14px;font-weight:500;white-space:normal}
+.focus .n{opacity:.18}
+.focus .n.lit{opacity:1}
+.n.sel{box-shadow:0 0 0 3px var(--c,var(--ink))!important}
+.n.hit{box-shadow:0 0 0 3px var(--c-obs)}
+.n.off{opacity:.08!important;pointer-events:none}
+.pending{opacity:0!important;transform:translateY(6px)}
+.n.born{animation:born .5s ease-out}
+@keyframes born{0%{box-shadow:0 0 0 0 var(--c,var(--c-iac))}100%{box-shadow:0 0 0 14px transparent}}
+
+.zoom{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom .btn{width:44px;height:44px;justify-content:center;padding:0;font-size:18px}
+.legend{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;pointer-events:none}
+.chip{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.chip i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.hint{position:absolute;right:14px;bottom:14px;font-size:13px;color:var(--mut);background:var(--panel);border:1px solid var(--line);padding:6px 10px;border-radius:8px;z-index:2}
+
+/* terraform console */
+.con{position:absolute;left:72px;bottom:14px;width:min(560px,calc(100% - 90px));background:#0b1114;color:#cfe3dc;border-radius:12px;font:12.5px/1.55 "IBM Plex Mono",monospace;padding:10px 14px 12px;box-shadow:0 12px 40px #0005;z-index:3;transition:opacity .4s}
+.con[hidden]{display:block;opacity:0;pointer-events:none}
+.con .hd{display:flex;justify-content:space-between;color:#7d9690;margin-bottom:4px}
+.con .hd button{background:none;border:0;color:#9fd3c4;cursor:pointer;padding:4px 6px}
+.con .out{height:150px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.con .add{color:#7ee0a0}.con .add em{color:#e9f5f0;font-style:normal}.con .ok{color:#7ee0a0;font-weight:600}.con .dim{color:#6c8580}
+
+/* inspector */
+.ins{border-left:1px solid var(--line);background:var(--card);overflow:auto;padding:20px 22px 40px}
+.ins .addr{font:500 12px "IBM Plex Mono",monospace;color:var(--c,var(--mut));margin:0 0 6px;word-break:break-all}
+.ins h2{margin:0;font-size:24px;line-height:1.15}
+.ins .sub{color:var(--mut);margin:4px 0 12px;font-size:15px}
+.ins ul{padding-left:18px;margin:8px 0 14px}.ins li{margin:4px 0;font-size:15px}
+.ins h3{font-size:13px;font-weight:600;color:var(--mut);margin:18px 0 8px}
+.ins .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ins .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ins .stats b{display:block;font-size:22px;line-height:1.1}.ins .stats span{font-size:12.5px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:4px 9px;font-size:13.5px;background:none;cursor:pointer}
+.tag i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.link{display:block;text-align:left;width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0;background:none;cursor:pointer}
+.link small{display:block;color:var(--mut);font-size:12.5px}
+.closex{float:right;border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px;padding:4px}
+
+/* document view */
+.doc{position:absolute;inset:var(--topH,66px) 0 0 0;overflow:auto;background:var(--bg)}
+.paper{max-width:980px;margin:28px auto 60px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(22px,4vw,52px)}
+.paper header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.paper header h1{margin:0;font-size:40px;line-height:1.05;letter-spacing:-.02em}
+.paper header .ttl{color:var(--mut);font-size:17px}
+.paper header .ct{font-size:14px;color:var(--mut);text-align:right}
+.paper header .ct a{color:inherit}
+.paper h2{font-size:15px;font-weight:700;margin:26px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.paper .bio{font-size:16px;max-width:75ch}
+.job{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 22px;padding:12px 0;border-top:1px dashed var(--line)}
+.job:first-of-type{border-top:0}
+.job .when{font:500 13px "IBM Plex Mono",monospace;color:var(--mut);padding-top:3px}
+.job h3{margin:0;font-size:18px}.job h3 span{font-weight:400;color:var(--mut)}
+.job ul{margin:6px 0;padding-left:18px}.job li{margin:2px 0;font-size:15px}
+.job .wl{font-size:14px;color:var(--mut);margin:4px 0}
+.job .wl b{color:var(--ink);font-weight:500}
+.job .tags{margin-top:6px}.job .tag{font-size:12.5px;padding:2px 7px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px}
+.cat h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:7px}.cat h4 i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.mx{width:100%;border-collapse:collapse;font-size:13px}
+.mx th,.mx td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:center}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{font:500 11.5px "IBM Plex Mono",monospace;color:var(--mut);vertical-align:bottom}
+.mx td.c{font-weight:600;color:var(--c);text-align:left;padding-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.mxwrap{columns:2 340px;column-gap:28px}
+.mxwrap table{break-inside:avoid;margin-bottom:10px}
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px;font-size:15px}
+.certs div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:4px 0}
+.certs span{font:500 13px "IBM Plex Mono",monospace;color:var(--mut);white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin-top:24px}
+[hidden]{display:none!important}
+
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .ins{position:absolute;left:0;right:0;bottom:0;max-height:46%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px #0002;z-index:4}
+  .ins.idle{max-height:none;padding:10px 16px}
+  .ins.idle .more{display:none}
+  .hint{display:none}
+  .con{left:14px;width:calc(100% - 28px);bottom:120px}
+  .search{width:130px}
+  .legend{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chip{flex:none}
+  .zoom{left:auto;right:14px;bottom:auto;top:62px;flex-direction:row}
+  #print{display:none}
+  .job{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){.who p{display:none}.top{gap:8px 10px;padding:10px 14px}.who h1{font-size:19px}.btn.run{font-size:12px;padding:6px 10px}.seg{margin-left:0}.paper header h1{font-size:30px}.paper header .ct{text-align:left}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── PRINT: the graph degrades to the document view + skill × role matrix (2 × US Letter) ── */
+@media print{
+  @page{size:letter;margin:11mm 13mm}
+  :root{color-scheme:light}
+  html,body{height:auto;overflow:visible;background:#fff;font-size:9.4pt}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.app{display:none!important}
+  .doc{position:static;display:block!important;overflow:visible;background:#fff}
+  .paper{margin:0;max-width:none;border:0;border-radius:0;padding:0}
+  .paper header h1{font-size:24pt}.paper header .ttl{font-size:10.5pt}.paper header .ct{font-size:8.6pt}
+  .paper header{padding-bottom:6pt}
+  .paper h2{font-size:9.6pt;margin:10pt 0 5pt}
+  .paper .bio{font-size:9.2pt;max-width:none}
+  .job{grid-template-columns:86pt minmax(0,1fr);gap:0 12pt;padding:5pt 0;break-inside:avoid}
+  .job .when{font-size:8pt}.job h3{font-size:10.4pt}.job li{font-size:8.9pt;margin:0}.job ul{margin:2pt 0}
+  .job .wl{font-size:8.4pt;margin:1pt 0}.job .tags{display:none}
+  .grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:6pt 16pt}
+  .cat h4{font-size:8.8pt;margin-bottom:2pt}.cat .tags{gap:3pt}.cat .tag{font-size:8pt;padding:0 5pt;border-radius:4pt}
+  .scr{display:none!important}
+  .mx{font-size:7.8pt}.mx th,.mx td{padding:1pt 4pt}.mx thead th{font-size:7pt}.mx td.c{padding-top:4pt}.dot{width:6.5pt;height:6.5pt}
+  .mxwrap{columns:2;column-gap:16pt}
+  .certs{font-size:8.8pt;grid-template-columns:repeat(2,minmax(0,1fr))}.certs span{font-size:8pt}
+  .note,.noprint{display:none}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="who"><h1>Patrick Cockwell</h1><p>Senior DevOps &amp; Platform Engineer · Los Angeles · <a href="mailto:pcockwell@gmail.com">pcockwell@gmail.com</a></p></div>
+  <nav class="seg" aria-label="View"><a href="#topology" id="tTopo">Topology</a><a href="#document" id="tDoc">Document</a></nav>
+  <div class="tools" id="tools">
+    <input class="search" id="q" type="search" placeholder="Find a node  /" aria-label="Find a node">
+    <button class="btn run" id="apply" title="Replay the career as a terraform apply">▶ terraform apply</button>
+    <button class="btn noprint" id="print" hidden>Print / PDF</button>
+  </div>
+</header>
+
+<main class="app" id="app">
+  <section class="view" id="view" aria-label="Career topology diagram">
+    <div class="legend" id="legend"></div>
+    <div class="world" id="world"><svg id="svg"></svg></div>
+    <div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button><button class="btn" id="zfit" aria-label="Fit diagram" title="Fit (0)">⤢</button></div>
+    <div class="hint">Drag to pan · scroll to zoom · click a skill</div>
+    <div class="con" id="con" hidden><div class="hd"><span>~/career $ terraform apply -auto-approve</span><button id="skip">skip ✕</button></div><div class="out" id="out"></div></div>
+  </section>
+  <aside class="ins idle" id="ins" aria-live="polite"></aside>
+</main>
+
+<section class="doc" id="doc" hidden><article class="paper" id="paper"></article></section>
+
+<script>
+{
+/* ───────── data (one source of truth for graph, document and print) ───────── */
+const CATS=[
+ {id:'lang',name:'Languages'},{id:'cloud',name:'Cloud'},{id:'iac',name:'IaC & GitOps'},
+ {id:'k8s',name:'Kubernetes'},{id:'obs',name:'Observability'},{id:'ai',name:'AI tooling'}];
+const SK={lang:['Python','SQL','JavaScript','Terraform HCL','YAML','Bash'],
+ cloud:['AWS','EKS','EC2','RDS','S3','Lambda','Route53','IAM','GCP','GKE','BigQuery','Cloud Storage'],
+ iac:['Terraform','Terragrunt','Atlantis','Ansible'],k8s:['Kubernetes','ArgoCD','Helm','Kustomize'],
+ obs:['Datadog','OpenTelemetry','Prometheus','Grafana','Loki','Mimir','Tempo','Alertmanager','Pyroscope','PagerDuty','Grafana OnCall','AllQuiet'],
+ ai:['Claude Code','Cursor','Notion AI']};
+const ROLES=[
+ {id:'uw',co:'University of Waterloo',ti:'Bachelor of Software Engineering',s:'2009-09',e:'2015-04',edu:true,
+  b:['Software Engineering degree with six co-op work terms'],p:[
+   {id:'bse',n:'BSE coursework',sub:'Systems, networks, databases',s:'2009-09',e:'2015-04',sk:['Python','SQL','JavaScript','Bash']}]},
+ {id:'flyr',co:'Flyr Inc.',ti:'Data / DevOps Engineer',s:'2018-05',e:'2020-03',
+  b:['Led development of the Flyr ETL data platform, enabling high-throughput ingestion pipelines','Redesigned GCP resource architecture in Terraform, enabling on-demand client environment provisioning'],p:[
+   {id:'etl',n:'ETL data platform',sub:'High-throughput ingestion',s:'2018-05',e:'2020-03',sk:['Python','SQL','BigQuery','Cloud Storage','GCP']},
+   {id:'envs',n:'On-demand client envs',sub:'GCP architecture in Terraform',s:'2019-01',e:'2020-03',sk:['GCP','GKE','Terraform','Terraform HCL','IAM','Kubernetes']}]},
+ {id:'freefall',co:'Freefall Consulting',ti:'Owner / Contractor / Developer',s:'2020-06',e:'2021-07',
+  b:['Contributed to the edX open-source platform (LMS used by MIT, Harvard and others)','Provisioned and codified client infrastructure architectures as Terraform modules'],p:[
+   {id:'edx',n:'edX open source',sub:'Platform contributions',s:'2020-06',e:'2021-07',sk:['Python','JavaScript','Ansible','AWS']},
+   {id:'tfmod',n:'Client Terraform modules',sub:'Codified architectures',s:'2020-09',e:'2021-07',sk:['Terraform','Terraform HCL','AWS','EC2','RDS','S3','Route53','IAM']}]},
+ {id:'atvi',co:'Activision Blizzard Media',ti:'Senior DevOps Engineer',s:'2021-08',e:'2024-07',
+  b:['Built and maintained CI/CD pipelines and infrastructure for code testing and deployment at scale','Standardized infrastructure management using Terraform and Terragrunt','Managed distributed compute on Kubernetes using Kustomize, Helm and ArgoCD'],p:[
+   {id:'cicd',n:'CI/CD at scale',sub:'Test & deploy pipelines',s:'2021-08',e:'2024-07',sk:['Bash','YAML','AWS','Lambda','Datadog','PagerDuty']},
+   {id:'tfstd',n:'IaC standardization',sub:'Terraform + Terragrunt + Atlantis',s:'2022-01',e:'2024-07',sk:['Terraform','Terragrunt','Atlantis','Terraform HCL','AWS','IAM','S3']},
+   {id:'k8sc',n:'Distributed compute',sub:'EKS fleet, GitOps delivery',s:'2022-06',e:'2024-07',sk:['Kubernetes','EKS','Kustomize','Helm','ArgoCD','EC2']}]},
+ {id:'rematter',co:'ReMatter Inc.',ti:'Senior DevOps Engineer',s:'2024-07',e:'2025-08',
+  b:['Modernized developer infrastructure by deploying ArgoCD for GitOps-based application management','Architected an enterprise observability platform: Grafana, Prometheus, Loki, Mimir, Tempo, Alertmanager, AllQuiet','Led a company-wide infrastructure assessment with recommendations across all DevOps domains'],p:[
+   {id:'gitops',n:'GitOps with ArgoCD',sub:'Drift-free K8s delivery',s:'2024-11',e:'2025-08',sk:['ArgoCD','Kubernetes','Kustomize','Helm','EKS','YAML']},
+   {id:'lgtm',n:'Full-stack monitoring',sub:'Telemetry & alerting',s:'2025-01',e:'2025-08',sk:['Prometheus','Grafana','Loki','Mimir','Tempo','Alertmanager','AllQuiet','Pyroscope','OpenTelemetry']},
+   {id:'assess',n:'Infra assessment',sub:'Company-wide review',s:'2024-07',e:'2024-12',sk:['AWS','Terraform','IAM','RDS']}]},
+ {id:'nobs',co:'NoBS Tech',ti:'Senior Observability Engineer',s:'2025-12',e:'2026-04',
+  b:['Enhanced Datadog data collection, visibility and alerting across concurrent client engagements','Identified and implemented cost-optimization strategies for Datadog monitoring','Introduced AI-assisted development tooling and built custom internal workflows'],p:[
+   {id:'dd',n:'Datadog optimization',sub:'Visibility + cost',s:'2025-12',e:'2026-04',sk:['Datadog','OpenTelemetry','Grafana OnCall','Terraform','Python']},
+   {id:'plug',n:'Claude Code marketplace',sub:'Plugins, skills, enablement',s:'2026-01',e:'2026-04',sk:['Claude Code','Cursor','Notion AI','Python','JavaScript']}]}];
+const CERTS=[
+ {id:'tfa',n:'HashiCorp Terraform Associate',d:'2024-04',sk:['Terraform','Terraform HCL']},
+ {id:'cka',n:'CNCF Kubernetes Administrator (CKA)',d:'2024-04',sk:['Kubernetes','Helm']},
+ {id:'ckad',n:'CNCF Kubernetes App Developer (CKAD)',d:'2024-06',sk:['Kubernetes','Kustomize']},
+ {id:'otca',n:'CNCF OpenTelemetry Associate',d:'2025-03',sk:['OpenTelemetry','Tempo']},
+ {id:'ddapm',n:'Datadog: APM & Distributed Tracing',d:'2026-02',sk:['Datadog','OpenTelemetry']},
+ {id:'ddf',n:'Datadog: Fundamentals',d:'2026-04',sk:['Datadog']}];
+const BIO='Senior DevOps Engineer with a Bachelor of Software Engineering from the University of Waterloo. Specializing in cloud infrastructure management, developer enablement and automated tooling, with deep expertise across AWS, GCP, Kubernetes and Terraform. Committed to improving engineering velocity, platform reliability and observability maturity across every organization I join.';
+
+/* ───────── helpers ───────── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=d=>{const[y,m]=d.split('-');return MON[m-1]+' '+y};
+const yr=d=>+d.slice(0,4)+(+d.slice(5,7)-1)/12;
+const span=(s,e)=>{const m=Math.round((yr(e)-yr(s))*12)+1;const y=Math.floor(m/12),r=m%12;return (y?y+' yr ':'')+(r?r+' mo':'')};
+const catOf={};const skillId=n=>'s_'+slug(n);
+for(const c of CATS)for(const n of SK[c.id])catOf[n]=c.id;
+
+/* ───────── graph model ───────── */
+const N={},E=[];
+const add=(o)=>(N[o.id]=o,o);
+const projOf={};
+for(const r of ROLES){add({id:r.id,t:'role',r,c:'role',time:r.s});
+  for(const p of r.p){projOf[p.id]=r.id;add({id:p.id,t:'proj',p,r,c:'role',time:p.s});
+    E.push({a:r.id,b:p.id,k:'tree'});
+    for(const s of p.sk)E.push({a:p.id,b:skillId(s),k:'use',c:catOf[s]})}}
+for(const c of CATS)for(const n of SK[c.id])add({id:skillId(n),t:'skill',n,c:c.id,time:'9999'});
+for(const c of CERTS){add({id:c.id,t:'cert',cx:c,c:catOf[c.sk[0]],time:c.d});for(const s of c.sk)E.push({a:c.id,b:skillId(s),k:'cert',c:catOf[s]})}
+for(const e of E)if(e.k==='use'){const s=N[e.b],p=N[e.a];if(p.p.s<s.time)s.time=p.p.s}
+const nb={};for(const id in N)nb[id]=[];for(const e of E){nb[e.a].push(e);nb[e.b].push(e)}
+
+/* ───────── layout (world units) ───────── */
+const ZW=264,ZG=24,ZY=70,RH=70,PH=48,PG=12,ZH=56+RH+3*(PH+PG)+10;
+const SY=ZY+ZH+120,CH=34,CW=148,CP=160,ROWS=6,SH=40+ROWS*(CH+10)+6;
+const CY=SY+SH+110,CERTW=250,CERTH=60;
+const WW=ROLES.length*ZW+(ROLES.length-1)*ZG;
+ROLES.forEach((r,i)=>{const x=i*(ZW+ZG);r.zx=x;
+  Object.assign(N[r.id],{x:x+16,y:ZY+40,w:ZW-32,h:RH});
+  r.p.forEach((p,j)=>Object.assign(N[p.id],{x:x+44,y:ZY+40+RH+PG+j*(PH+PG),w:ZW-60,h:PH}))});
+let tot=CATS.reduce((a,c)=>a+Math.ceil(SK[c.id].length/ROWS)*CP-12+32,0)+(CATS.length-1)*40,sx=(WW-tot)/2;
+const SUB=[];
+for(const c of CATS){const cols=Math.ceil(SK[c.id].length/ROWS),w=cols*CP-12+32;SUB.push({c,x:sx,w});
+  SK[c.id].forEach((n,i)=>Object.assign(N[skillId(n)],{x:sx+16+Math.floor(i/ROWS)*CP,y:SY+36+(i%ROWS)*(CH+10),w:CW,h:CH}));sx+=w+40}
+{const cs=CERTS.map(c=>{const ss=c.sk.map(s=>N[skillId(s)]);return{c,t:ss.reduce((a,s)=>a+s.x+s.w/2,0)/ss.length-CERTW/2}}).sort((a,b)=>a.t-b.t);
+ let end=-1e9;for(const o of cs){o.x=Math.max(0,o.t,end+20);end=o.x+CERTW}
+ let nx=WW+20;for(const o of cs.slice().reverse()){o.x=Math.min(o.x,nx-20-CERTW);nx=o.x}
+ for(const o of cs)Object.assign(N[o.c.id],{x:o.x,y:CY,w:CERTW,h:CERTH})}
+const WH=CY+CERTH+40;
+
+/* ───────── render topology ───────── */
+const world=$('#world'),svg=$('#svg'),view=$('#view');
+svg.setAttribute('width',WW);svg.setAttribute('height',WH);
+const path=(e)=>{const a=N[e.a],b=N[e.b];
+  if(e.k==='tree'){const x=a.x+14,y=a.y+a.h;return `M${x} ${y}V${b.y+b.h/2}H${b.x}`}
+  if(e.k==='cert'){const x1=a.x+a.w/2,y1=a.y,x2=b.x+b.w/2,y2=b.y+b.h,d=(y1-y2)*.5;return `M${x1} ${y1}C${x1} ${y1-d} ${x2} ${y2+d} ${x2} ${y2}`}
+  const x1=a.x+a.w/2,y1=a.y+a.h,x2=b.x+b.w/2,y2=b.y,d=(y2-y1)*.55;return `M${x1} ${y1}C${x1} ${y1+d} ${x2} ${y2-d} ${x2} ${y2}`};
+let s='';
+const yrs=[];ROLES.forEach(r=>{s+=`<rect class="zone" x="${r.zx}" y="${ZY}" width="${ZW}" height="${ZH}" rx="14"/><text class="zl" x="${r.zx+16}" y="${ZY+24}">${r.edu?'env':'env'}/${esc(r.id)} · ${fmt(r.s)} – ${fmt(r.e)}</text>`;
+  s+=`<line class="tick" x1="${r.zx}" x2="${r.zx+ZW}" y1="32" y2="32"/><line class="tick" x1="${r.zx}" x2="${r.zx}" y1="26" y2="38"/><text class="tl" x="${r.zx}" y="20">${r.s.slice(0,4)}</text>`});
+s+=`<text class="tl" x="${WW}" y="20" text-anchor="end">now →</text>`;
+for(const o of SUB)s+=`<rect class="subnet" style="--c:var(--c-${o.c.id})" x="${o.x}" y="${SY}" width="${o.w}" height="${SH}" rx="12"/><text class="sl" style="--c:var(--c-${o.c.id})" x="${o.x+16}" y="${SY+22}">subnet/${o.c.id} · ${esc(o.c.name)}</text>`;
+s+=`<text class="zl" x="0" y="${CY-24}">trust-store/certifications</text>`;
+s+=E.map((e,i)=>`<path id="e${i}" class="${e.k==='tree'?'tree':'e '+e.k}" style="--c:var(--c-${e.c||'role'})" d="${path(e)}"/>`).join('');
+svg.innerHTML=s;
+const edgeEl=E.map((e,i)=>document.getElementById('e'+i));
+const nodeEl={};
+for(const id in N){const n=N[id],b=document.createElement('button');b.className='n '+n.t;b.dataset.id=id;
+  b.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;--c:var(--c-${n.c})`;
+  if(n.t==='role')b.innerHTML=`<span class="k">${n.r.edu?'education':'module'}.${esc(n.id)}</span><b>${esc(n.r.co)}</b><span class="k">${esc(n.r.ti)}</span>`;
+  else if(n.t==='proj')b.innerHTML=`<b>${esc(n.p.n)}</b><span class="k">${esc(n.p.sub)}</span>`;
+  else if(n.t==='skill')b.innerHTML=`<i></i>${esc(n.n)}`;
+  else b.innerHTML=`<span class="k">cert.${esc(n.id)} · ${fmt(n.cx.d)}</span><b>${esc(n.cx.n)}</b>`;
+  b.setAttribute('aria-label',b.textContent);world.appendChild(b);nodeEl[id]=b}
+
+/* legend / filters */
+const offCats=new Set();
+$('#legend').innerHTML=CATS.map(c=>`<button class="chip" aria-pressed="true" data-c="${c.id}" style="--c:var(--c-${c.id})"><i></i>${esc(c.name)}</button>`).join('');
+$('#legend').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;const c=b.dataset.c;
+  offCats.has(c)?offCats.delete(c):offCats.add(c);b.setAttribute('aria-pressed',!offCats.has(c));applyFilter()});
+function applyFilter(){for(const id in N){const n=N[id];nodeEl[id].classList.toggle('off',n.t==='skill'&&offCats.has(n.c))}
+  E.forEach((e,i)=>{if(e.k!=='tree')edgeEl[i].classList.toggle('off',offCats.has(e.c))})}
+
+/* ───────── pan & zoom ───────── */
+const T={x:0,y:0,k:1};
+const setT=(ease)=>{world.classList.toggle('ease',!!ease);world.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`};
+const clampK=k=>Math.min(2.4,Math.max(.18,k));
+function fit(ease){const W=view.clientWidth,H=view.clientHeight;if(W<700){T.k=.62;T.x=W-(WW+10)*T.k;T.y=96;return setT(ease)}const pad=Math.min(60,W*.06),top=W<700?70:56;
+  T.k=clampK(Math.min((W-2*pad)/WW,(H-top-pad-40)/WH));T.x=(W-WW*T.k)/2;T.y=top+(H-top-40-WH*T.k)/2;setT(ease)}
+function zoomAt(f,cx,cy,ease){const k=clampK(T.k*f);f=k/T.k;T.x=cx-(cx-T.x)*f;T.y=cy-(cy-T.y)*f;T.k=k;setT(ease)}
+function centerOn(id){const n=N[id],W=view.clientWidth,H=view.clientHeight;const k=Math.max(T.k,.75);T.k=k;
+  T.x=W/2-(n.x+n.w/2)*k;T.y=(W<=900?H*.3:H/2)-(n.y+n.h/2)*k;setT(true)}
+view.addEventListener('wheel',ev=>{ev.preventDefault();const r=view.getBoundingClientRect();
+  const d=ev.deltaMode?ev.deltaY*16:ev.deltaY;zoomAt(Math.exp(-d*(ev.ctrlKey?.01:.0016)),ev.clientX-r.left,ev.clientY-r.top)},{passive:false});
+const P=new Map();let moved=false,pinch=0,start=null;
+view.addEventListener('pointerdown',ev=>{if(ev.target.closest('.zoom,.legend,.con'))return;P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});moved=false;start={x:ev.clientX,y:ev.clientY};
+  if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+view.addEventListener('pointermove',ev=>{const p=P.get(ev.pointerId);if(!p)return;
+  if(!moved&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>4){moved=true;view.classList.add('drag');try{view.setPointerCapture(ev.pointerId)}catch(_){}}
+  if(!moved)return;
+  if(P.size===2){P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=view.getBoundingClientRect();
+    if(pinch)zoomAt(d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch=d;return}
+  T.x+=ev.clientX-p.x;T.y+=ev.clientY-p.y;P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});setT()});
+const up=ev=>{P.delete(ev.pointerId);if(P.size<2)pinch=0;view.classList.remove('drag')};
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+const zc=f=>zoomAt(f,view.clientWidth/2,view.clientHeight/2,true);
+$('#zin').onclick=()=>zc(1.3);$('#zout').onclick=()=>zc(1/1.3);$('#zfit').onclick=()=>fit(true);
+
+/* ───────── focus / selection ───────── */
+let sel=null;
+function litFor(id){const n=N[id],es=new Set();
+  const addE=(pred)=>E.forEach((e,i)=>{if(pred(e))es.add(i)});
+  if(n.t==='role'){const ps=n.r.p.map(p=>p.id);addE(e=>e.a===id||ps.includes(e.a))}
+  else if(n.t==='proj')addE(e=>e.a===id||e.b===id);
+  else if(n.t==='skill'){const ps=E.filter(e=>e.b===id&&e.k==='use').map(e=>e.a),rs=ps.map(p=>projOf[p]);
+    addE(e=>e.b===id||(e.k==='tree'&&ps.includes(e.b)))}
+  else{const ss=n.cx.sk.map(skillId),ps=E.filter(e=>e.k==='use'&&ss.includes(e.b)).map(e=>e.a);
+    addE(e=>e.a===id||(e.k==='use'&&ss.includes(e.b))||(e.k==='tree'&&ps.includes(e.b)))}
+  const ns=new Set([id]);for(const i of es){ns.add(E[i].a);ns.add(E[i].b)}return{es,ns}}
+function highlight(id){view.classList.toggle('focus',!!id);
+  const L=id?litFor(id):{es:new Set(),ns:new Set()};
+  edgeEl.forEach((el,i)=>el.classList.toggle('lit',L.es.has(i)));
+  for(const k in nodeEl)nodeEl[k].classList.toggle('lit',L.ns.has(k))}
+function select(id,pan){if(sel)nodeEl[sel].classList.remove('sel');sel=id;
+  if(id){nodeEl[id].classList.add('sel');if(pan)centerOn(id)}highlight(id);inspect(id)}
+world.addEventListener('click',ev=>{const b=ev.target.closest('.n');if(!b||moved)return;select(sel===b.dataset.id?null:b.dataset.id)});
+view.addEventListener('click',ev=>{if(!moved&&!ev.target.closest('.n,.zoom,.legend,.con')&&sel)select(null)});
+world.addEventListener('pointerover',ev=>{const b=ev.target.closest('.n');if(b&&!sel&&!P.size)highlight(b.dataset.id)});
+world.addEventListener('pointerout',ev=>{const b=ev.target.closest('.n');if(b&&!sel)highlight(null)});
+world.addEventListener('focusin',ev=>{const b=ev.target.closest('.n');if(b&&!sel)highlight(b.dataset.id)});
+
+/* ───────── inspector ───────── */
+const ins=$('#ins');
+const tag=n=>`<button class="tag" data-go="${skillId(n)}" style="--c:var(--c-${catOf[n]})"><i></i>${esc(n)}</button>`;
+const lnk=(id,t,sub)=>`<button class="link" data-go="${id}">${esc(t)}<small>${esc(sub)}</small></button>`;
+function inspect(id){ins.classList.toggle('idle',!id);
+  if(!id){const yrsExp=Math.floor(yr('2026-04')-yr('2018-05'));
+    ins.style.removeProperty('--c');
+    ins.innerHTML=`<p class="addr">root module · ${Object.keys(N).length} resources</p><h2>Career topology</h2>
+    <p class="sub">Roles are environments, projects are workloads, skills sit in subnets, certifications are the trust store.</p>
+    <div class="more"><div class="stats"><div><b>${yrsExp}+</b><span>years DevOps</span></div><div><b>${ROLES.length-1}</b><span>roles</span></div><div><b>${CERTS.length}</b><span>certifications</span></div></div>
+    <p style="font-size:15px">${esc(BIO)}</p>
+    <h3>Try</h3><div class="tags">${['Terraform','Kubernetes','Grafana','Claude Code'].map(tag).join('')}</div>
+    <h3>Keys</h3><p style="font-size:14px;color:var(--mut)">/ find · Esc clear · + − zoom · 0 fit · Tab through nodes</p></div>`;return}
+  const n=N[id];ins.style.setProperty('--c',`var(--c-${n.c==='role'?'k8s':n.c})`);
+  let h=`<button class="closex" data-go="" aria-label="Close">✕</button>`;
+  if(n.t==='role'){const r=n.r,sk=[...new Set(r.p.flatMap(p=>p.sk))];
+    h+=`<p class="addr">${r.edu?'education':'module'}.${esc(r.id)}</p><h2>${esc(r.co)}</h2><p class="sub">${esc(r.ti)}<br>${fmt(r.s)} – ${fmt(r.e)} · ${span(r.s,r.e)}</p>
+    <ul>${r.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Workloads</h3>${r.p.map(p=>lnk(p.id,p.n,p.sub+' · '+fmt(p.s)+' – '+fmt(p.e))).join('')}
+    <h3>Stack (${sk.length})</h3><div class="tags">${sk.map(tag).join('')}</div>`}
+  else if(n.t==='proj'){const p=n.p;
+    h+=`<p class="addr">module.${esc(n.r.id)}.workload.${esc(p.id)}</p><h2>${esc(p.n)}</h2><p class="sub">${esc(p.sub)}<br>${fmt(p.s)} – ${fmt(p.e)}</p>
+    ${lnk(n.r.id,n.r.co,n.r.ti)}<h3>Uses</h3><div class="tags">${p.sk.map(tag).join('')}</div>`}
+  else if(n.t==='skill'){const ps=E.filter(e=>e.b===id&&e.k==='use').map(e=>N[e.a]).sort((a,b)=>a.p.s<b.p.s?1:-1);
+    const rs=[...new Set(ps.map(p=>p.r.id))].filter(r=>!N[r].r.edu),cs=CERTS.filter(c=>c.sk.includes(n.n));
+    const first=ps.length?ps[ps.length-1].p.s:null,last=ps.length?ps[0].p.e:null;
+    h+=`<p class="addr">subnet/${n.c}/${esc(slug(n.n))}</p><h2>${esc(n.n)}</h2><p class="sub">${esc(CATS.find(c=>c.id===n.c).name)}</p>
+    <div class="stats"><div><b>${rs.length}</b><span>roles</span></div><div><b>${ps.length}</b><span>workloads</span></div><div><b>${first?first.slice(0,4):'—'}</b><span>first used</span></div></div>
+    <h3>Traffic from</h3>${ps.length?ps.map(p=>lnk(p.id,p.p.n,p.r.co+' · '+fmt(p.p.s)+' – '+fmt(p.p.e))).join(''):'<p class="sub">Listed skill; no mapped workload yet.</p>'}
+    ${cs.length?`<h3>Validated by</h3>${cs.map(c=>lnk(c.id,c.n,fmt(c.d))).join('')}`:''}`}
+  else{const c=n.cx;h+=`<p class="addr">trust-store/cert.${esc(c.id)}</p><h2>${esc(c.n)}</h2><p class="sub">Issued ${fmt(c.d)}</p><h3>Validates</h3><div class="tags">${c.sk.map(tag).join('')}</div>`}
+  ins.innerHTML=h;ins.scrollTop=0}
+ins.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(!b)return;select(b.dataset.go||null,!!b.dataset.go)});
+
+/* ───────── search & keys ───────── */
+const q=$('#q');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
+  for(const id in nodeEl)nodeEl[id].classList.toggle('hit',!!v&&nodeEl[id].textContent.toLowerCase().includes(v))});
+q.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const h=document.querySelector('.n.hit');if(h){if(location.hash==='#document')location.hash='topology';select(h.dataset.id,true)}}
+  if(ev.key==='Escape'){q.value='';q.dispatchEvent(new Event('input'));q.blur()}});
+document.addEventListener('keydown',ev=>{if(ev.target.matches('input'))return;
+  if(ev.key==='/'){ev.preventDefault();q.focus()}else if(ev.key==='Escape'){if(running)finish();else select(null)}
+  else if(location.hash!=='#document'){if(ev.key==='+'||ev.key==='=')zc(1.25);else if(ev.key==='-')zc(.8);else if(ev.key==='0')fit(true)}});
+
+/* ───────── terraform apply replay ───────── */
+const con=$('#con'),out=$('#out');let running=false,timer=0,seq=[];
+function line(h){const d=document.createElement('div');d.innerHTML=h;out.appendChild(d);while(out.children.length>40)out.firstChild.remove()}
+function finish(){clearTimeout(timer);for(const k in nodeEl)nodeEl[k].classList.remove('pending');svg.querySelectorAll('.pending').forEach(e=>e.classList.remove('pending'));
+  if(running){line(`<span class="ok">Apply complete! Resources: ${Object.keys(N).length} added, 0 changed, 0 destroyed.</span>`);
+    line(`<span class="dim">Outputs: role = "Senior DevOps & Platform Engineer"  status = "open to opportunities"</span>`)}
+  running=false;$('#apply').disabled=false;timer=setTimeout(()=>con.hidden=true,3200)}
+function apply(){if(running)return;select(null);fit(true);running=true;$('#apply').disabled=true;out.innerHTML='';con.hidden=false;
+  for(const k in nodeEl)nodeEl[k].classList.add('pending');svg.querySelectorAll('.zone,.zl,.subnet,.sl,path').forEach(e=>e.classList.add('pending'));
+  const ev=[];for(const id in N)ev.push(N[id]);ev.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:({role:0,proj:1,skill:2,cert:3}[a.t]-{role:0,proj:1,skill:2,cert:3}[b.t]));
+  seq=ev;line('<span class="dim">Refreshing state… plan: '+ev.length+' to add, 0 to change, 0 to destroy.</span>');
+  const shown=new Set();let i=0;
+  const step=()=>{if(i>=seq.length)return finish();const n=seq[i++];shown.add(n.id);const el=nodeEl[n.id];el.classList.remove('pending');el.classList.add('born');setTimeout(()=>el.classList.remove('born'),600);
+    if(n.t==='role'){const zi=ROLES.indexOf(n.r);svg.querySelectorAll('.zone,.zl').forEach((z,j)=>{if(Math.floor(j/2)===zi)z.classList.remove('pending')});
+      line(`<span class="add">+ ${n.r.edu?'education':'module'}.<em>${esc(n.id)}</em></span> <span class="dim">${esc(n.r.co)} (${n.r.s.slice(0,4)})</span>`)}
+    else if(n.t==='proj')line(`<span class="add">+   workload.<em>${esc(n.id)}</em></span> <span class="dim">${esc(n.p.n)}</span>`);
+    else if(n.t==='cert')line(`<span class="add">+ cert.<em>${esc(n.id)}</em></span> <span class="dim">${fmt(n.cx.d)}</span>`);
+    else{const si=CATS.findIndex(c=>c.id===n.c);const sb=svg.querySelectorAll('.subnet,.sl');sb[si*2].classList.remove('pending');sb[si*2+1].classList.remove('pending');
+      line(`<span class="add">+     skill.<em>${esc(slug(n.n))}</em></span>`)}
+    E.forEach((e,k)=>{if(shown.has(e.a)&&shown.has(e.b))edgeEl[k].classList.remove('pending')});
+    timer=setTimeout(step,n.t==='role'?380:n.t==='skill'?55:150)};
+  timer=setTimeout(step,500)}
+$('#apply').onclick=apply;$('#skip').onclick=finish;
+
+/* ───────── document view (also the print layout) ───────── */
+const roleCols=ROLES.filter(r=>!r.edu).slice().reverse();
+const usedBy=n=>new Set(E.filter(e=>e.k==='use'&&e.b===skillId(n)).map(e=>projOf[e.a]));
+$('#paper').innerHTML=`<header><div><h1>Patrick Cockwell</h1><div class="ttl">Senior DevOps &amp; Platform Engineer</div></div>
+ <div class="ct">Los Angeles, California<br><a href="mailto:pcockwell@gmail.com">pcockwell@gmail.com</a> · +1 805 588 3391<br>pcockwell.github.io/resume</div></header>
+ <h2>Summary</h2><p class="bio">${esc(BIO)}</p>
+ <h2>Experience</h2>${roleCols.map(r=>`<section class="job"><div class="when">${fmt(r.s)} –<br>${fmt(r.e)}</div><div>
+   <h3>${esc(r.co)} <span>· ${esc(r.ti)}</span></h3><ul>${r.b.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+   <p class="wl">Workloads: ${r.p.map(p=>`<b>${esc(p.n)}</b>`).join(' · ')}</p>
+   <div class="tags">${[...new Set(r.p.flatMap(p=>p.sk))].map(tag).join('')}</div></div></section>`).join('')}
+ <h2 class="scr">Skills</h2><div class="grid2 scr">${CATS.map(c=>`<div class="cat" style="--c:var(--c-${c.id})"><h4><i></i>${esc(c.name)}</h4><div class="tags">${SK[c.id].map(tag).join('')}</div></div>`).join('')}</div>
+ <h2>Where each skill was used</h2><div class="mxwrap">${CATS.map(c=>`<table class="mx" style="--c:var(--c-${c.id})"><thead><tr><th>${esc(c.name)}</th>${roleCols.map(r=>`<th title="${esc(r.co)}">${esc(r.id==='atvi'?'ATVI':r.co.split(' ')[0])}</th>`).join('')}</tr></thead>
+   <tbody>${SK[c.id].map(n=>{const u=usedBy(n);return `<tr><td>${esc(n)}</td>${roleCols.map(r=>`<td>${u.has(r.id)?'<span class="dot" aria-label="used"></span>':''}</td>`).join('')}</tr>`}).join('')}</tbody></table>`).join('')}</div>
+ <h2>Certifications</h2><div class="certs">${CERTS.slice().reverse().map(c=>`<div>${esc(c.n)}<span>${fmt(c.d)}</span></div>`).join('')}</div>
+ <h2>Education</h2><div class="certs"><div>University of Waterloo — Bachelor of Software Engineering<span>2009 – 2015</span></div></div>
+ <p class="note">Prototype: workloads and skill mappings are illustrative. Click any skill to see it in the topology.</p>`;
+$('#paper').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(!b)return;location.hash='topology';setTimeout(()=>select(b.dataset.go,true),60)});
+
+/* ───────── routing, sizing, boot ───────── */
+const setTop=()=>document.documentElement.style.setProperty('--topH',$('#top').offsetHeight+'px');
+function route(){const d=location.hash==='#document';$('#doc').hidden=!d;$('#app').hidden=d;
+  $('#tDoc').toggleAttribute('aria-current',d);$('#tTopo').toggleAttribute('aria-current',!d);
+  if(d)$('#tDoc').setAttribute('aria-current','page');else $('#tTopo').setAttribute('aria-current','page');
+  $('#apply').hidden=d;if(!d)requestAnimationFrame(()=>fit())}
+addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{setTop();if(location.hash!=='#document'&&!sel)fit()});ro.observe(document.body);
+if(window.self===window.top){$('#print').hidden=false;$('#print').onclick=()=>window.print()}
+setTop();route();inspect(null);
+let seen=false;try{seen=sessionStorage.getItem('topo-seen')==='1';sessionStorage.setItem('topo-seen','1')}catch(_){}
+if(!seen&&location.hash!=='#document'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!/[?&]static/.test(location.search))setTimeout(apply,400);
+}
+</script>
+</body>
+</html>
