@@ -379,7 +379,7 @@ body[data-mode="skim"] #pdoc{display:block;max-width:900px;margin:0 auto 24px;ba
       <button id="m-term" aria-pressed="true">&gt;_ terminal</button>
       <button id="m-skim" aria-pressed="false">☰ skim</button>
     </div>
-    <button class="btn" id="b-pdf" title="Print / Save as PDF"><span class="k">⇩</span>pdf</button>
+    <a class="btn" id="b-pdf" href="PatrickCockwell.pdf" download="PatrickCockwell.pdf" title="Download the PDF resume"><span class="k">⇩</span>pdf</a>
   </header>
 
   <!-- ───────── TERMINAL MODE ───────── -->
@@ -494,22 +494,22 @@ const R = {
        "Left every infra change flowing through Atlantis PRs and every cluster resource managed by GitOps"],
      related:["gitops-ephemeral"]},
     {id:"freefall",company:"Freefall Consulting Inc.",role:"Owner / Contractor / Developer",start:"2020-06",end:"2021-07",
-     labels:["open-edx","aws","terraform-modules","etl"],
+     labels:["open-edx","python","react","aws","etl"],
      context:"My own contracting corporation. Independent engagements across ed-tech, finance and AWS architecture.",
      scope:[["clients","4"],["focus","Open edX, AWS, serverless ETL"]],
-     stack:["Terraform","AWS","AWS Glue","API Gateway","Elasticsearch","Python","Django","React","Redux","Open edX"],
+     stack:["Python","Django","React","Redux","Open edX","HTML/CSS","AWS","AWS Glue","API Gateway","Elasticsearch"],
      pods:[
-       {id:"opencraft",name:"OpenCraft",what:"Open edX platform engineering",
-        bullets:["Made minor contributions upstream to the edX open-source platform (the LMS used by MIT, Harvard and others)","Built Terraform modules for rapid client infrastructure provisioning","Worked across React/Redux front ends and the Python/Django core platform","Built monitoring and reporting for client conversions and resources"]},
-       {id:"edraak",name:"Edraak (Queen Rania Foundation)",what:"Full-stack developer",
-        bullets:["Full-stack development on Edraak's Open edX-based online learning platform"]},
+       {id:"opencraft",name:"OpenCraft",what:"Python / React developer",
+        bullets:["Made minor contributions upstream to the edX open-source platform (the LMS used by MIT, Harvard and others)","Worked mostly in Python/Django and React/Redux across the platform and client projects","Built monitoring and reporting for client conversions and resources"]},
+       {id:"edraak",name:"Edraak (Queen Rania Foundation)",what:"Web developer",
+        bullets:["Front-end web development in HTML and CSS"]},
        {id:"evp",name:"Equity Valuation Partners",what:"ETL developer",
         bullets:["Built serverless ETL pipelines on AWS Glue and API Gateway, with OCR for document intake"]},
        {id:"fitogether",name:"Fitogether",what:"AWS architect",
         bullets:["Designed AWS architecture and an Elasticsearch deployment"]},
      ],
-     bullets:["OpenCraft: contributed to the Open edX platform and built Terraform modules for rapid client infra",
-       "Edraak (Queen Rania Foundation): full-stack work on an Open edX-based learning platform",
+     bullets:["OpenCraft: Python and React development on the Open edX platform, with minor upstream contributions",
+       "Edraak (Queen Rania Foundation): front-end web development in HTML and CSS",
        "Equity Valuation Partners: serverless ETL pipelines on AWS Glue and API Gateway, with OCR",
        "Fitogether: AWS architecture and an Elasticsearch deployment"],
      related:[]},
@@ -953,7 +953,8 @@ def(["contact","mail","hire"], "how to reach me", () =>
 
 def(["skim","gui","exit","logout"], "switch to the plain, skimmable resume", () => { setTimeout(()=>setMode("skim"),250); return `<span class="c-dim">switching to skim mode…</span>`; });
 def(["man"], "the resume, as a man page", () => { setTimeout(()=>setMode("skim"),250); return `<span class="c-dim">Formatting patrick(1)…</span>`; });
-def(["pdf","print","open"], "print / save as PDF", () => { setTimeout(()=>window.print(),300); return `<span class="c-dim">opening print dialog — choose "Save as PDF"</span>`; });
+def(["pdf","download","open"], "download the PDF resume", () => { setTimeout(downloadPdf,300); return `<span class="c-dim">downloading PatrickCockwell.pdf…</span>`; });
+def(["print"], "print this page", () => { setTimeout(()=>window.print(),300); return `<span class="c-dim">opening print dialog…</span>`; });
 def(["clear","cls"], "clear the screen", () => { $("#out").innerHTML=""; return null; });
 def(["history"], "show command history", () => hist.map((h,i)=>`<span class="c-dim">${String(i+1).padStart(4)}</span>  ${run(h)}`).join("\n") || "<span class='c-dim'>(empty)</span>");
 def(["sudo"], "", (args) => {
@@ -1059,7 +1060,7 @@ function setMode(m){
 }
 $("#m-term").onclick=()=>setMode("term"); $("#m-skim").onclick=()=>setMode("skim");
 $("#to-skim").onclick=e=>{e.preventDefault();setMode("skim")};
-$("#b-pdf").onclick=()=>window.print();
+function downloadPdf(){ const a=document.createElement("a"); a.href="PatrickCockwell.pdf"; a.download="PatrickCockwell.pdf"; document.body.appendChild(a); a.click(); a.remove(); }
 
 /* clock in tmux bar */
 const tick=()=>{ const d=new Date(); $("#clock").textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); };
@@ -1106,7 +1107,7 @@ function renderPrint(){
   <div class="pblock pcron"><span class="d">0 7 * * SAT</span>  <span class="g">skydive</span> <span class="d">·</span>   <span class="d">@weekly</span>  <span class="g">climb</span> <span class="d">|</span> <span class="g">hike</span> <span class="d">|</span> <span class="g">ski</span>   <span class="d">·</span>   <span class="d">@yearly</span>  <span class="g">travel</span>   <span class="d">·</span>   <span class="d">@daily</span>  <span class="g">eat</span> <span class="d">--good-food</span></div></div>
   <div class="pcmd pend"><span class="ar">❯</span> <span class="t">contact</span>  <span class="cm"># ${R.email} · interactive version at ${R.site}</span></div>
   <div class="pcmd" style="margin-top:2mm"><span class="ar">❯</span> <span class="ph-name" style="font-size:8.4pt"><span class="cur"></span></span></div>
-  <div class="pd-bot"><span>[career] 0:zsh*</span><span><button onclick="setMode('term')">open the interactive terminal &gt;_</button> · <button onclick="window.print()">save as PDF</button></span></div>`;
+  <div class="pd-bot"><span>[career] 0:zsh*</span><span><button onclick="setMode('term')">open the interactive terminal &gt;_</button> · <button onclick="downloadPdf()">download PDF</button></span></div>`;
 }
 renderPrint();
 try{ const pt=new URLSearchParams(location.search).get("print"); if(["midnight","gruvbox","paper","phosphor"].includes(pt)) document.documentElement.dataset.print=pt; }catch{}
@@ -1121,7 +1122,7 @@ try{ const pt=new URLSearchParams(location.search).get("print"); if(["midnight",
   await new Promise(r=>setTimeout(r, skip?0:500));
   await typeAndRun("kubectl get jobs -n career", 30);
   const tip = document.createElement("div"); tip.className="entry";
-  tip.innerHTML = `<div class="callout"><b>Tip:</b> type a command, press <kbd>Tab</kbd> to autocomplete, or just click anything underlined. Prefer a normal resume? <a href="#skim" onclick="event.preventDefault();setMode('skim')">Skim mode</a> or <a href="#" onclick="event.preventDefault();window.print()">download the PDF</a>.</div>`;
+  tip.innerHTML = `<div class="callout"><b>Tip:</b> type a command, press <kbd>Tab</kbd> to autocomplete, or just click anything underlined. Prefer a normal resume? <a href="#skim" onclick="event.preventDefault();setMode('skim')">Skim mode</a> or <a href="PatrickCockwell.pdf" download="PatrickCockwell.pdf">download the PDF</a>.</div>`;
   out.appendChild(tip); screen.scrollTop = screen.scrollHeight;
   if (document.body.dataset.mode==="term") input.focus({preventScroll:true});
 })();
